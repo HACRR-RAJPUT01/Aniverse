@@ -1,0 +1,6 @@
+{
+  "name": "AniVerse",
+  "description": "Anime. Anytime. Anywhere. Mobile-first anime discovery and streaming platform with library sync, episode tracking, and admin catalog management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

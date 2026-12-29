@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline — AniVerse</title>
+    <style>
+      body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #101014; color: #fff; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+      .card { max-width: 420px; background: #18181F; border: 1px solid #2A2A34; border-radius: 20px; padding: 32px; text-align: center; }
+      .logo { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; background: #202027; margin-bottom: 16px; }
+      h1 { margin: 0 0 8px; font-size: 22px; }
+      p { margin: 0 0 24px; color: #A5A5B0; font-size: 14px; line-height: 1.5; }
+      button { background: #FF6B24; color: #fff; border: 0; border-radius: 10px; padding: 12px 24px; font-weight: 600; cursor: pointer; font-size: 14px; }
+      button:hover { background: #FF8747; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="logo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="#FF6B24"><path d="M6 4.5v15l13-7.5L6 4.5z"/></svg>
+      </div>
+      <h1>You're offline</h1>
+      <p>AniVerse can't reach the streaming catalog right now. Reconnect to continue watching or browse your saved offline queue once online.</p>
+      <button onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>
