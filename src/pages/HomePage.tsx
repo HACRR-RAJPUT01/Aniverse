@@ -129,13 +129,13 @@ export const HomePage: React.FC = () => {
   if (loading) {
     return (
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 pt-4 space-y-10">
-        <div className="h-[420px] sm:h-[480px] rounded-2xl bg-[#18181F] animate-pulse" />
+        <div className="h-[420px] sm:h-[480px] rounded-2xl bg-[#13151B] animate-pulse" />
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-4">
           {Array.from({length: 6}).map((_, i) => (
             <div key={i} className="space-y-2.5">
-              <div className="aspect-[3/4] rounded-xl bg-[#18181F] animate-pulse" />
-              <div className="h-4 w-3/4 rounded bg-[#18181F] animate-pulse" />
-              <div className="h-3 w-1/2 rounded bg-[#18181F] animate-pulse" />
+              <div className="aspect-[3/4] rounded-xl bg-[#13151B] animate-pulse" />
+              <div className="h-4 w-3/4 rounded bg-[#13151B] animate-pulse" />
+              <div className="h-3 w-1/2 rounded bg-[#13151B] animate-pulse" />
             </div>
           ))}
         </div>
@@ -147,13 +147,13 @@ export const HomePage: React.FC = () => {
     return (
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 py-20 text-center">
         <h1 className="text-2xl font-bold">Catalog unavailable</h1>
-        <p className="mt-2 text-sm text-[#A5A5B0] max-w-md mx-auto">
+        <p className="mt-2 text-sm text-[#9CA3B4] max-w-md mx-auto">
           {error ?? 'No titles were returned from the catalog.'}
         </p>
         <button
           type="button"
           onClick={() => void loadFeed()}
-          className="mt-6 rounded-lg bg-[#FF6B24] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#FF8747] transition-colors"
+          className="mt-6 rounded-lg bg-[#FF5F1F] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#FF7E42] transition-colors"
         >
           Retry
         </button>
@@ -185,8 +185,8 @@ export const HomePage: React.FC = () => {
                 }}
                 className={`whitespace-nowrap shrink-0 rounded-lg px-3 sm:px-4 py-1.5 sm:py-2 text-[13px] sm:text-sm font-medium transition-colors min-h-[38px] sm:min-h-[40px] ${
                   active
-                    ? 'bg-[#202027] text-white ring-1 ring-white/10'
-                    : 'text-[#A5A5B0] hover:bg-[#18181F] hover:text-white'
+                    ? 'bg-[#1A1D26] text-white ring-1 ring-white/10'
+                    : 'text-[#9CA3B4] hover:bg-[#13151B] hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -202,7 +202,7 @@ export const HomePage: React.FC = () => {
           aria-label="Featured spotlight"
           className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8"
         >
-          <div className="relative overflow-hidden rounded-2xl bg-[#18181F] ring-1 ring-white/[0.08] shadow-2xl shadow-black/40 min-h-[390px] sm:min-h-[460px] lg:min-h-[520px] flex items-end">
+          <div className="relative overflow-hidden rounded-2xl bg-[#13151B] ring-1 ring-white/[0.08] shadow-2xl shadow-black/40 min-h-[390px] sm:min-h-[460px] lg:min-h-[520px] flex items-end">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentHero.id}
@@ -224,16 +224,16 @@ export const HomePage: React.FC = () => {
 
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#101014] via-[#101014]/50 to-transparent"
+              className="absolute inset-0 bg-gradient-to-t from-[#0B0C10] via-[#0B0C10]/50 to-transparent"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-r from-[#101014]/95 via-[#101014]/45 to-transparent"
+              className="absolute inset-0 bg-gradient-to-r from-[#0B0C10]/95 via-[#0B0C10]/45 to-transparent"
             />
 
             <div className="relative z-10 w-full max-w-2xl p-6 sm:p-9 lg:p-12">
-              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-[#A5A5B0] tabular-nums">
-                <span className="text-[#FF8747] font-semibold">
+              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-[#9CA3B4] tabular-nums">
+                <span className="text-[#FF7E42] font-semibold">
                   {currentHero.mediaType === 'movie' ? 'Featured Movie' : 'Spotlight Series'}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -248,7 +248,7 @@ export const HomePage: React.FC = () => {
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1 text-white font-medium">
-                      <Star className="h-3.5 w-3.5 fill-[#FF6B24] text-[#FF6B24]" aria-hidden="true" />
+                      <Star className="h-3.5 w-3.5 fill-[#FF5F1F] text-[#FF5F1F]" aria-hidden="true" />
                       {formatScore(currentHero.score)}
                     </span>
                   </>
@@ -274,7 +274,7 @@ export const HomePage: React.FC = () => {
               <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <Link
                   to={`/watch/${encodeURIComponent(currentHero.id)}/1`}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF6B24] px-5 sm:px-6 py-2.5 sm:py-3 text-sm font-semibold text-white hover:bg-[#FF8747] transition-colors min-h-[44px] whitespace-nowrap shadow-lg shadow-[#FF6B24]/20"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF5F1F] px-5 sm:px-6 py-2.5 sm:py-3 text-sm font-semibold text-white hover:bg-[#FF7E42] transition-colors min-h-[44px] whitespace-nowrap shadow-lg shadow-[#FF5F1F]/20"
                 >
                   <Play className="h-4 w-4 fill-white" aria-hidden="true" />
                   Watch Now
@@ -282,11 +282,11 @@ export const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void handleToggleHeroList()}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#202027]/90 border border-white/15 px-4 sm:px-5 py-2.5 sm:py-3 text-sm font-medium text-white hover:bg-[#2A2A34] transition-colors min-h-[44px] whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1A1D26]/90 border border-white/15 px-4 sm:px-5 py-2.5 sm:py-3 text-sm font-medium text-white hover:bg-[#2A2A34] transition-colors min-h-[44px] whitespace-nowrap"
                 >
                   {isHeroSaved ? (
                     <>
-                      <BookmarkCheck className="h-4 w-4 text-[#FF6B24]" aria-hidden="true" />
+                      <BookmarkCheck className="h-4 w-4 text-[#FF5F1F]" aria-hidden="true" />
                       In My List
                     </>
                   ) : (
@@ -299,7 +299,7 @@ export const HomePage: React.FC = () => {
                 <Link
                   to={`/anime/${encodeURIComponent(currentHero.id)}`}
                   aria-label={`Details for ${currentHero.title}`}
-                  className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-lg bg-[#202027]/75 border border-white/15 text-white hover:bg-[#2A2A34] transition-colors"
+                  className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-lg bg-[#1A1D26]/75 border border-white/15 text-white hover:bg-[#2A2A34] transition-colors"
                 >
                   <Info className="h-4 w-4" />
                 </Link>
@@ -318,7 +318,7 @@ export const HomePage: React.FC = () => {
                       aria-label={`Show slide ${idx + 1}: ${h.title}`}
                       aria-current={idx === activeSlide ? 'true' : undefined}
                       className={`h-1.5 rounded-full transition-all ${
-                        idx === activeSlide ? 'w-7 bg-[#FF6B24]' : 'w-1.5 bg-white/35 hover:bg-white/60'
+                        idx === activeSlide ? 'w-7 bg-[#FF5F1F]' : 'w-1.5 bg-white/35 hover:bg-white/60'
                       }`}
                     />
                   ))}
@@ -327,7 +327,7 @@ export const HomePage: React.FC = () => {
                   type="button"
                   onClick={prevSlide}
                   aria-label="Previous featured title"
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#101014]/75 border border-white/15 text-white hover:bg-[#202027] transition-colors"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0B0C10]/75 border border-white/15 text-white hover:bg-[#1A1D26] transition-colors"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -335,7 +335,7 @@ export const HomePage: React.FC = () => {
                   type="button"
                   onClick={nextSlide}
                   aria-label="Next featured title"
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#101014]/75 border border-white/15 text-white hover:bg-[#202027] transition-colors"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0B0C10]/75 border border-white/15 text-white hover:bg-[#1A1D26] transition-colors"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -360,9 +360,9 @@ export const HomePage: React.FC = () => {
                 <Link
                   key={`${entry.animeExternalId}-${entry.episodeNumber}`}
                   to={`/watch/${encodeURIComponent(entry.animeExternalId)}/${entry.episodeNumber}`}
-                  className="group w-[260px] sm:w-[290px] shrink-0 rounded-xl bg-[#18181F] ring-1 ring-white/[0.05] overflow-hidden hover:bg-[#202027] hover:ring-[#FF6B24]/40 transition-all"
+                  className="group w-[260px] sm:w-[290px] shrink-0 rounded-xl bg-[#13151B] ring-1 ring-white/[0.05] overflow-hidden hover:bg-[#1A1D26] hover:ring-[#FF5F1F]/40 transition-all"
                 >
-                  <div className="relative aspect-video w-full bg-[#202027] overflow-hidden">
+                  <div className="relative aspect-video w-full bg-[#1A1D26] overflow-hidden">
                     <SafeImage
                       src={entry.posterUrl}
                       alt={entry.title}
@@ -370,19 +370,19 @@ export const HomePage: React.FC = () => {
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
-                    <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-[#FF6B24] px-2.5 py-1 text-xs font-semibold text-white">
+                    <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-[#FF5F1F] px-2.5 py-1 text-xs font-semibold text-white">
                       <Play className="h-3 w-3 fill-white" aria-hidden="true" />
                       Resume
                     </span>
                     <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20">
-                      <div className="h-full bg-[#FF6B24]" style={{width: `${Math.max(4, pct)}%`}} />
+                      <div className="h-full bg-[#FF5F1F]" style={{width: `${Math.max(4, pct)}%`}} />
                     </div>
                   </div>
                   <div className="p-3.5">
-                    <h3 className="truncate text-sm font-semibold text-white group-hover:text-[#FF8747] transition-colors">
+                    <h3 className="truncate text-sm font-semibold text-white group-hover:text-[#FF7E42] transition-colors">
                       {entry.title}
                     </h3>
-                    <p className="mt-1 text-xs text-[#A5A5B0] tabular-nums">
+                    <p className="mt-1 text-xs text-[#9CA3B4] tabular-nums">
                       S{entry.seasonNumber} E{entry.episodeNumber} · {pct}% watched
                     </p>
                   </div>
@@ -416,7 +416,7 @@ export const HomePage: React.FC = () => {
         )}
 
         {feed.servingFromVault && (
-          <p className="rounded-xl bg-[#18181F] border border-[#FF6B24]/30 px-4 py-2.5 text-xs text-[#E5E5EC]">
+          <p className="rounded-xl bg-[#13151B] border border-[#FF5F1F]/30 px-4 py-2.5 text-xs text-[#E5E5EC]">
             Live gateway is temporarily unreachable — serving saved catalog from your AniVerse Vault.
           </p>
         )}
@@ -445,7 +445,7 @@ export const HomePage: React.FC = () => {
                 <h2 id="airing-heading" className="font-display text-xl sm:text-2xl font-bold tracking-tight">
                   New Releases
                 </h2>
-                <Link to="/explore?status=RELEASING" className="text-sm font-medium text-[#A5A5B0] hover:text-white transition-colors">
+                <Link to="/explore?status=RELEASING" className="text-sm font-medium text-[#9CA3B4] hover:text-white transition-colors">
                   All airing
                 </Link>
               </div>
@@ -454,9 +454,9 @@ export const HomePage: React.FC = () => {
                   <Link
                     key={item.id}
                     to={`/anime/${encodeURIComponent(item.id)}`}
-                    className="group flex items-center gap-3.5 rounded-xl bg-[#18181F] ring-1 ring-white/[0.05] p-2.5 hover:bg-[#202027] hover:ring-[#FF6B24]/40 transition-all"
+                    className="group flex items-center gap-3.5 rounded-xl bg-[#13151B] ring-1 ring-white/[0.05] p-2.5 hover:bg-[#1A1D26] hover:ring-[#FF5F1F]/40 transition-all"
                   >
-                    <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-[#202027]">
+                    <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-[#1A1D26]">
                       <SafeImage
                         src={item.posterUrl}
                         alt={item.title}
@@ -465,10 +465,10 @@ export const HomePage: React.FC = () => {
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-semibold text-white group-hover:text-[#FF8747] transition-colors">
+                      <h3 className="truncate text-sm font-semibold text-white group-hover:text-[#FF7E42] transition-colors">
                         {item.title}
                       </h3>
-                      <p className="mt-1 text-xs text-[#A5A5B0] tabular-nums">
+                      <p className="mt-1 text-xs text-[#9CA3B4] tabular-nums">
                         {item.nextAiringEpisode
                           ? `Ep ${Math.max(1, item.nextAiringEpisode.episode - 1)} out · Next Ep ${item.nextAiringEpisode.episode}`
                           : item.year
@@ -499,10 +499,10 @@ export const HomePage: React.FC = () => {
                 <Link
                   key={genre}
                   to={`/explore?genre=${encodeURIComponent(genre)}`}
-                  className="flex items-center justify-between rounded-xl bg-[#18181F] border border-white/[0.06] px-4 py-3.5 text-sm font-semibold text-white hover:bg-[#202027] hover:border-[#FF6B24]/50 transition-all min-h-[48px]"
+                  className="flex items-center justify-between rounded-xl bg-[#13151B] border border-white/[0.06] px-4 py-3.5 text-sm font-semibold text-white hover:bg-[#1A1D26] hover:border-[#FF5F1F]/50 transition-all min-h-[48px]"
                 >
                   <span className="truncate">{genre}</span>
-                  <ChevronRight className="h-4 w-4 text-[#A5A5B0] shrink-0" aria-hidden="true" />
+                  <ChevronRight className="h-4 w-4 text-[#9CA3B4] shrink-0" aria-hidden="true" />
                 </Link>
               ))}
             </div>
@@ -517,7 +517,7 @@ export const HomePage: React.FC = () => {
                 <h2 id="popular-heading" className="font-display text-xl sm:text-2xl font-bold tracking-tight">
                   Popular Anime
                 </h2>
-                <Link to="/explore?sort=popular" className="text-sm font-medium text-[#A5A5B0] hover:text-white transition-colors">
+                <Link to="/explore?sort=popular" className="text-sm font-medium text-[#9CA3B4] hover:text-white transition-colors">
                   Browse catalog
                 </Link>
               </div>

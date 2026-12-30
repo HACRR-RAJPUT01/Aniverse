@@ -300,14 +300,14 @@ export const AdminDashboardPage: React.FC = () => {
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
-        <Shield className="mx-auto h-10 w-10 text-[#A5A5B0]" aria-hidden="true" />
+        <Shield className="mx-auto h-10 w-10 text-[#9CA3B4]" aria-hidden="true" />
         <h1 className="font-display text-2xl font-bold">Access restricted</h1>
-        <p className="text-sm text-[#A5A5B0] leading-relaxed">
+        <p className="text-sm text-[#9CA3B4] leading-relaxed">
           Your account (<span className="text-white">{profile?.email}</span>) is signed in, but does not have administrator privileges for the Catalog Vault. Ask a super admin to grant access or sign in with the configured admin email.
         </p>
         <Link
           to="/profile"
-          className="inline-flex rounded-lg bg-[#202027] border border-white/10 px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2A2A34]"
+          className="inline-flex rounded-lg bg-[#1A1D26] border border-white/10 px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2A2A34]"
         >
           Back to Profile
         </Link>
@@ -322,7 +322,7 @@ export const AdminDashboardPage: React.FC = () => {
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
             Admin Panel &amp; Catalog Vault
           </h1>
-          <p className="mt-1 text-sm text-[#A5A5B0]">
+          <p className="mt-1 text-sm text-[#9CA3B4]">
             Mirror anime info, covers, descriptions, episodes, and direct authorised streams in PostgreSQL so your site stays alive even if the API goes down.
           </p>
         </div>
@@ -331,7 +331,7 @@ export const AdminDashboardPage: React.FC = () => {
             type="button"
             disabled={syncing}
             onClick={() => void handleSyncVault()}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#FF6B24] px-4 text-xs sm:text-sm font-semibold text-white hover:bg-[#FF8747] disabled:opacity-60 transition-colors"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#FF5F1F] px-4 text-xs sm:text-sm font-semibold text-white hover:bg-[#FF7E42] disabled:opacity-60 transition-colors"
           >
             <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" />
             {syncing ? 'Syncing Vault...' : 'Sync from API'}
@@ -340,7 +340,7 @@ export const AdminDashboardPage: React.FC = () => {
             type="button"
             disabled={exporting}
             onClick={() => void handleExportVault()}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#18181F] border border-white/15 px-4 text-xs sm:text-sm font-medium text-white hover:bg-[#202027] disabled:opacity-60 transition-colors"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#13151B] border border-white/15 px-4 text-xs sm:text-sm font-medium text-white hover:bg-[#1A1D26] disabled:opacity-60 transition-colors"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             {exporting ? 'Exporting...' : 'Export Backup'}
@@ -362,8 +362,8 @@ export const AdminDashboardPage: React.FC = () => {
             onClick={() => setTab(t.id)}
             className={`whitespace-nowrap shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
               tab === t.id
-                ? 'bg-[#FF6B24] text-white'
-                : 'bg-[#18181F] text-[#A5A5B0] hover:bg-[#202027] hover:text-white'
+                ? 'bg-[#FF5F1F] text-white'
+                : 'bg-[#13151B] text-[#9CA3B4] hover:bg-[#1A1D26] hover:text-white'
             }`}
           >
             {t.label}
@@ -374,7 +374,7 @@ export const AdminDashboardPage: React.FC = () => {
       {loading && !overview ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({length: 4}).map((_, i) => (
-            <div key={i} className="h-24 rounded-xl bg-[#18181F] animate-pulse" />
+            <div key={i} className="h-24 rounded-xl bg-[#13151B] animate-pulse" />
           ))}
         </div>
       ) : tab === 'overview' && overview ? (
@@ -392,9 +392,9 @@ export const AdminDashboardPage: React.FC = () => {
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-xl bg-[#18181F] border border-white/[0.06] p-5"
+                className="rounded-xl bg-[#13151B] border border-white/[0.06] p-5"
               >
-                <p className="text-xs text-[#A5A5B0]">{stat.label}</p>
+                <p className="text-xs text-[#9CA3B4]">{stat.label}</p>
                 <p className="mt-1.5 font-display text-2xl font-bold text-white tabular-nums">
                   {stat.value}
                 </p>
@@ -402,12 +402,12 @@ export const AdminDashboardPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="rounded-2xl bg-[#18181F] border border-white/[0.06] p-5 text-sm text-[#D0D0D8] space-y-2 max-w-3xl">
+          <div className="rounded-2xl bg-[#13151B] border border-white/[0.06] p-5 text-sm text-[#D0D0D8] space-y-2 max-w-3xl">
             <h2 className="font-display text-base font-bold text-white flex items-center gap-2">
-              <Database className="h-4 w-4 text-[#FF6B24]" aria-hidden="true" />
+              <Database className="h-4 w-4 text-[#FF5F1F]" aria-hidden="true" />
               How the Stored Catalog Vault works
             </h2>
-            <p className="text-xs sm:text-sm text-[#A5A5B0] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#9CA3B4] leading-relaxed">
               Every anime cover, description, genre, year, and episode list loaded from the API is automatically mirrored into your PostgreSQL database. Click <strong className="text-white">Sync from API</strong> anytime to bulk-refresh the Vault. For guaranteed API-independent video playback, open <strong className="text-white">Catalog Vault → Manage Eps</strong> to attach direct authorised MP4 or HLS (`.m3u8`) stream URLs.
             </p>
           </div>
@@ -415,7 +415,7 @@ export const AdminDashboardPage: React.FC = () => {
           {/* Publish Platform Announcement */}
           <form
             onSubmit={(e) => void handlePublishAnnouncement(e)}
-            className="rounded-2xl bg-[#18181F] border border-white/[0.06] p-5 space-y-4 max-w-2xl"
+            className="rounded-2xl bg-[#13151B] border border-white/[0.06] p-5 space-y-4 max-w-2xl"
           >
             <h2 className="font-display text-lg font-bold">Publish Announcement</h2>
             <input
@@ -424,7 +424,7 @@ export const AdminDashboardPage: React.FC = () => {
               value={annTitle}
               onChange={(e) => setAnnTitle(e.target.value)}
               placeholder="Announcement title"
-              className="w-full h-11 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white"
+              className="w-full h-11 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white"
             />
             <textarea
               rows={2}
@@ -432,11 +432,11 @@ export const AdminDashboardPage: React.FC = () => {
               value={annBody}
               onChange={(e) => setAnnBody(e.target.value)}
               placeholder="Write message shown to all users in Notifications..."
-              className="w-full rounded-lg bg-[#202027] border border-white/10 px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg bg-[#1A1D26] border border-white/10 px-3 py-2 text-sm text-white"
             />
             <button
               type="submit"
-              className="rounded-lg bg-[#FF6B24] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF8747]"
+              className="rounded-lg bg-[#FF5F1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF7E42]"
             >
               Send Announcement
             </button>
@@ -454,14 +454,14 @@ export const AdminDashboardPage: React.FC = () => {
                   value={vaultSearch}
                   onChange={(e) => setVaultSearch(e.target.value)}
                   placeholder="Search stored anime..."
-                  className="w-full h-10 rounded-lg bg-[#18181F] border border-white/10 pl-9 pr-3 text-sm text-white focus:border-[#FF6B24] focus:outline-none"
+                  className="w-full h-10 rounded-lg bg-[#13151B] border border-white/10 pl-9 pr-3 text-sm text-white focus:border-[#FF5F1F] focus:outline-none"
                 />
               </div>
               <select
                 aria-label="Filter vault source"
                 value={vaultSource}
                 onChange={(e) => setVaultSource(e.target.value as 'all' | 'anaya' | 'custom')}
-                className="h-10 rounded-lg bg-[#18181F] border border-white/10 px-3 text-sm text-white"
+                className="h-10 rounded-lg bg-[#13151B] border border-white/10 px-3 text-sm text-white"
               >
                 <option value="all">All stored</option>
                 <option value="anaya">API Mirror</option>
@@ -471,9 +471,9 @@ export const AdminDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowAddForm((s) => !s)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#202027] border border-white/15 px-4 text-xs sm:text-sm font-medium text-white hover:bg-[#2A2A34]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#1A1D26] border border-white/15 px-4 text-xs sm:text-sm font-medium text-white hover:bg-[#2A2A34]"
             >
-              <Plus className="h-4 w-4 text-[#FF6B24]" aria-hidden="true" />
+              <Plus className="h-4 w-4 text-[#FF5F1F]" aria-hidden="true" />
               {showAddForm ? 'Close Form' : 'Add Custom Title'}
             </button>
           </div>
@@ -481,10 +481,10 @@ export const AdminDashboardPage: React.FC = () => {
           {showAddForm && (
             <form
               onSubmit={(e) => void handleAddAnime(e)}
-              className="rounded-2xl bg-[#18181F] border border-white/[0.08] p-5 space-y-4"
+              className="rounded-2xl bg-[#13151B] border border-white/[0.08] p-5 space-y-4"
             >
               <h2 className="font-display text-lg font-bold flex items-center gap-2">
-                <Plus className="h-4 w-4 text-[#FF6B24]" aria-hidden="true" />
+                <Plus className="h-4 w-4 text-[#FF5F1F]" aria-hidden="true" />
                 Add Custom Anime or Movie
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -494,26 +494,26 @@ export const AdminDashboardPage: React.FC = () => {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Title"
-                  className="h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white"
+                  className="h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white"
                 />
                 <input
                   type="text"
                   value={studio}
                   onChange={(e) => setStudio(e.target.value)}
                   placeholder="Studio"
-                  className="h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white"
+                  className="h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white"
                 />
                 <input
                   type="number"
                   value={releaseYear}
                   onChange={(e) => setReleaseYear(e.target.value)}
                   placeholder="Year"
-                  className="h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white"
+                  className="h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white"
                 />
                 <select
                   value={mediaType}
                   onChange={(e) => setMediaType(e.target.value as 'series' | 'movie')}
-                  className="h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white"
+                  className="h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white"
                 >
                   <option value="series">Series</option>
                   <option value="movie">Movie</option>
@@ -523,25 +523,25 @@ export const AdminDashboardPage: React.FC = () => {
                   value={posterUrl}
                   onChange={(e) => setPosterUrl(e.target.value)}
                   placeholder="Poster image URL"
-                  className="h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white"
+                  className="h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white"
                 />
                 <input
                   type="url"
                   value={bannerUrl}
                   onChange={(e) => setBannerUrl(e.target.value)}
                   placeholder="Banner image URL"
-                  className="h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white"
+                  className="h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white"
                 />
                 <input
                   type="number"
                   value={episodesCount}
                   onChange={(e) => setEpisodesCount(e.target.value)}
                   placeholder="Episodes count"
-                  className="h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white"
+                  className="h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white"
                 />
                 <button
                   type="submit"
-                  className="h-10 rounded-lg bg-[#FF6B24] px-4 text-sm font-semibold text-white hover:bg-[#FF8747]"
+                  className="h-10 rounded-lg bg-[#FF5F1F] px-4 text-sm font-semibold text-white hover:bg-[#FF7E42]"
                 >
                   Save to Vault
                 </button>
@@ -551,27 +551,27 @@ export const AdminDashboardPage: React.FC = () => {
                 value={synopsis}
                 onChange={(e) => setSynopsis(e.target.value)}
                 placeholder="Synopsis..."
-                className="w-full rounded-lg bg-[#202027] border border-white/10 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg bg-[#1A1D26] border border-white/10 px-3 py-2 text-sm text-white"
               />
             </form>
           )}
 
           {/* Episode & Direct Stream Manager */}
           {selectedAnime && (
-            <div className="rounded-2xl bg-[#18181F] border border-[#FF6B24]/40 p-5 space-y-4">
+            <div className="rounded-2xl bg-[#13151B] border border-[#FF5F1F]/40 p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="font-display text-base font-bold text-white">
                     Episodes &amp; Direct Streams: {selectedAnime.title}
                   </h3>
-                  <p className="text-xs text-[#A5A5B0]">
+                  <p className="text-xs text-[#9CA3B4]">
                     Attach authorised MP4 or HLS (`.m3u8`) stream URLs. Episodes with a direct URL play straight from your Vault even if the API is offline.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedAnime(null)}
-                  className="rounded-lg bg-[#202027] px-3 py-1.5 text-xs text-[#A5A5B0] hover:text-white"
+                  className="rounded-lg bg-[#1A1D26] px-3 py-1.5 text-xs text-[#9CA3B4] hover:text-white"
                 >
                   Close
                 </button>
@@ -584,7 +584,7 @@ export const AdminDashboardPage: React.FC = () => {
                   value={epNumber}
                   onChange={(e) => setEpNumber(e.target.value)}
                   placeholder="Episode #"
-                  className="h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white"
+                  className="h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white"
                 />
                 <input
                   type="text"
@@ -592,29 +592,29 @@ export const AdminDashboardPage: React.FC = () => {
                   value={epTitle}
                   onChange={(e) => setEpTitle(e.target.value)}
                   placeholder="Episode title"
-                  className="h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white"
+                  className="h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white"
                 />
                 <input
                   type="url"
                   value={epStreamUrl}
                   onChange={(e) => setEpStreamUrl(e.target.value)}
                   placeholder="Authorised MP4 / HLS .m3u8 URL"
-                  className="h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white"
+                  className="h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white"
                 />
                 <button
                   type="submit"
-                  className="h-10 rounded-lg bg-[#FF6B24] text-sm font-semibold text-white hover:bg-[#FF8747]"
+                  className="h-10 rounded-lg bg-[#FF5F1F] text-sm font-semibold text-white hover:bg-[#FF7E42]"
                 >
                   Save Episode
                 </button>
               </form>
 
               {storedEpisodes.length > 0 && (
-                <div className="max-h-56 overflow-y-auto divide-y divide-white/[0.06] rounded-xl bg-[#101014] px-3">
+                <div className="max-h-56 overflow-y-auto divide-y divide-white/[0.06] rounded-xl bg-[#0B0C10] px-3">
                   {storedEpisodes.slice(0, 50).map((ep) => (
                     <div key={ep.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
                       <span className="truncate text-white">
-                        <span className="font-mono text-[#FF8747] mr-2">EP {ep.episodeNumber}</span>
+                        <span className="font-mono text-[#FF7E42] mr-2">EP {ep.episodeNumber}</span>
                         {ep.title}
                       </span>
                       <span className={ep.streamUrl ? 'text-emerald-400 shrink-0' : 'text-[#7D7D8C] shrink-0'}>
@@ -628,9 +628,9 @@ export const AdminDashboardPage: React.FC = () => {
           )}
 
           {/* Stored Vault Table */}
-          <div className="overflow-x-auto rounded-2xl bg-[#18181F] border border-white/[0.06]">
+          <div className="overflow-x-auto rounded-2xl bg-[#13151B] border border-white/[0.06]">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-white/[0.06] text-xs text-[#A5A5B0]">
+              <thead className="border-b border-white/[0.06] text-xs text-[#9CA3B4]">
                 <tr>
                   <th className="px-4 py-3 font-medium">Title</th>
                   <th className="px-4 py-3 font-medium">Source</th>
@@ -643,7 +643,7 @@ export const AdminDashboardPage: React.FC = () => {
               <tbody className="divide-y divide-white/[0.06]">
                 {animeList.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-[#A5A5B0]">
+                    <td colSpan={6} className="px-4 py-10 text-center text-[#9CA3B4]">
                       Vault is empty right now. Click <strong className="text-white">Sync from API</strong> above to store anime covers, descriptions, and episodes in PostgreSQL.
                     </td>
                   </tr>
@@ -652,7 +652,7 @@ export const AdminDashboardPage: React.FC = () => {
                     <tr key={row.id} className="hover:bg-white/[0.02]">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3 min-w-[200px]">
-                          <div className="h-12 w-9 shrink-0 overflow-hidden rounded bg-[#202027]">
+                          <div className="h-12 w-9 shrink-0 overflow-hidden rounded bg-[#1A1D26]">
                             <SafeImage
                               src={row.posterUrl}
                               alt={row.title}
@@ -669,21 +669,21 @@ export const AdminDashboardPage: React.FC = () => {
                       <td className="px-4 py-3 text-xs text-[#D0D0D8] whitespace-nowrap">
                         {row.sourceProvider === 'custom' ? 'Custom' : 'API Mirror'}
                       </td>
-                      <td className="px-4 py-3 text-[#A5A5B0] capitalize">{row.mediaType}</td>
-                      <td className="px-4 py-3 text-[#A5A5B0] tabular-nums">{row.releaseYear ?? '—'}</td>
-                      <td className="px-4 py-3 text-[#A5A5B0] tabular-nums">{row.episodesCount ?? 0}</td>
+                      <td className="px-4 py-3 text-[#9CA3B4] capitalize">{row.mediaType}</td>
+                      <td className="px-4 py-3 text-[#9CA3B4] tabular-nums">{row.releaseYear ?? '—'}</td>
+                      <td className="px-4 py-3 text-[#9CA3B4] tabular-nums">{row.episodesCount ?? 0}</td>
                       <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
                         <Link
                           to={`/watch/${encodeURIComponent(row.externalId)}/1`}
                           aria-label={`Watch ${row.title}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#202027] text-[#A5A5B0] hover:text-white"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#1A1D26] text-[#9CA3B4] hover:text-white"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </Link>
                         <button
                           type="button"
                           onClick={() => void openEpisodeManager(row)}
-                          className="rounded-lg bg-[#202027] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A34]"
+                          className="rounded-lg bg-[#1A1D26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A34]"
                         >
                           Manage Eps
                         </button>
@@ -691,7 +691,7 @@ export const AdminDashboardPage: React.FC = () => {
                           type="button"
                           onClick={() => void handleDeleteAnime(row.id)}
                           aria-label={`Delete ${row.title}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#A5A5B0] hover:text-red-400"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9CA3B4] hover:text-red-400"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -704,9 +704,9 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </div>
       ) : tab === 'users' ? (
-        <div className="overflow-x-auto rounded-2xl bg-[#18181F] border border-white/[0.06]">
+        <div className="overflow-x-auto rounded-2xl bg-[#13151B] border border-white/[0.06]">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-white/[0.06] text-xs text-[#A5A5B0]">
+            <thead className="border-b border-white/[0.06] text-xs text-[#9CA3B4]">
               <tr>
                 <th className="px-4 py-3 font-medium">User</th>
                 <th className="px-4 py-3 font-medium">Email</th>
@@ -719,15 +719,15 @@ export const AdminDashboardPage: React.FC = () => {
               {userList.map((u) => (
                 <tr key={u.id}>
                   <td className="px-4 py-3 font-medium text-white">{u.username}</td>
-                  <td className="px-4 py-3 text-[#A5A5B0]">{u.email}</td>
-                  <td className="px-4 py-3 text-[#A5A5B0] capitalize">{u.role.replace('_', ' ')}</td>
+                  <td className="px-4 py-3 text-[#9CA3B4]">{u.email}</td>
+                  <td className="px-4 py-3 text-[#9CA3B4] capitalize">{u.role.replace('_', ' ')}</td>
                   <td className="px-4 py-3 text-[#D0D0D8]">{u.isSuspended ? 'Suspended' : 'Active'}</td>
                   <td className="px-4 py-3 text-right">
                     {u.id !== profile?.id && (
                       <button
                         type="button"
                         onClick={() => void handleToggleSuspend(u)}
-                        className="rounded-lg bg-[#202027] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A34]"
+                        className="rounded-lg bg-[#1A1D26] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A34]"
                       >
                         {u.isSuspended ? 'Restore' : 'Suspend'}
                       </button>
@@ -743,11 +743,11 @@ export const AdminDashboardPage: React.FC = () => {
           {providers.map((prov) => (
             <div
               key={prov.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-[#18181F] border border-white/[0.06] p-5"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-[#13151B] border border-white/[0.06] p-5"
             >
               <div>
                 <h3 className="font-display text-base font-bold text-white">{prov.name}</h3>
-                <p className="mt-0.5 text-xs text-[#A5A5B0]">
+                <p className="mt-0.5 text-xs text-[#9CA3B4]">
                   Type: {prov.providerType.toUpperCase()} · {prov.baseUrl || 'Managed CDN'}
                 </p>
               </div>
@@ -757,7 +757,7 @@ export const AdminDashboardPage: React.FC = () => {
                     type="checkbox"
                     checked={prov.isActive}
                     onChange={() => void handleToggleProvider(prov, 'isActive')}
-                    className="h-4 w-4 accent-[#FF6B24]"
+                    className="h-4 w-4 accent-[#FF5F1F]"
                   />
                   Active
                 </label>
@@ -766,7 +766,7 @@ export const AdminDashboardPage: React.FC = () => {
                     type="checkbox"
                     checked={prov.supportsDub}
                     onChange={() => void handleToggleProvider(prov, 'supportsDub')}
-                    className="h-4 w-4 accent-[#FF6B24]"
+                    className="h-4 w-4 accent-[#FF5F1F]"
                   />
                   Dub
                 </label>
@@ -775,7 +775,7 @@ export const AdminDashboardPage: React.FC = () => {
                     type="checkbox"
                     checked={prov.supportsHindi}
                     onChange={() => void handleToggleProvider(prov, 'supportsHindi')}
-                    className="h-4 w-4 accent-[#FF6B24]"
+                    className="h-4 w-4 accent-[#FF5F1F]"
                   />
                   Hindi
                 </label>
@@ -784,7 +784,7 @@ export const AdminDashboardPage: React.FC = () => {
                     type="checkbox"
                     checked={prov.supportsOfflineDownload}
                     onChange={() => void handleToggleProvider(prov, 'supportsOfflineDownload')}
-                    className="h-4 w-4 accent-[#FF6B24]"
+                    className="h-4 w-4 accent-[#FF5F1F]"
                   />
                   Allow Offline
                 </label>

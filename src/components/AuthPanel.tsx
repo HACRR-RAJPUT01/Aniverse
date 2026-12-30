@@ -62,11 +62,11 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
   };
 
   return (
-    <div className="mx-auto w-full max-w-md rounded-2xl bg-[#18181F] border border-white/[0.08] p-6 sm:p-8 shadow-2xl">
+    <div className="mx-auto w-full max-w-md rounded-2xl bg-[#13151B] border border-white/[0.08] p-6 sm:p-8 shadow-2xl">
       <div className="flex flex-col items-center text-center mb-6">
         <BrandLogo />
         <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-white">{title}</h1>
-        <p className="mt-1.5 text-sm text-[#A5A5B0]">{subtitle}</p>
+        <p className="mt-1.5 text-sm text-[#9CA3B4]">{subtitle}</p>
       </div>
 
       {/* Google OAuth Button */}
@@ -74,7 +74,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
         type="button"
         onClick={() => void signIn()}
         disabled={signingIn}
-        className="flex w-full h-11 items-center justify-center gap-2.5 rounded-lg bg-white text-[#101014] text-sm font-semibold hover:bg-white/90 disabled:opacity-60 transition-colors"
+        className="flex w-full h-11 items-center justify-center gap-2.5 rounded-lg bg-white text-[#0B0C10] text-sm font-semibold hover:bg-white/90 disabled:opacity-60 transition-colors"
       >
         <GoogleMark />
         <span>{signingIn ? 'Connecting...' : 'Continue with Google'}</span>
@@ -88,12 +88,12 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
 
       {/* Mode Switcher */}
       {mode !== 'reset' && (
-        <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#101014] p-1 mb-5">
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#0B0C10] p-1 mb-5">
           <button
             type="button"
             onClick={() => switchMode('signin')}
             className={`h-9 rounded-md text-xs font-semibold transition-colors ${
-              mode === 'signin' ? 'bg-[#202027] text-white' : 'text-[#A5A5B0] hover:text-white'
+              mode === 'signin' ? 'bg-[#1A1D26] text-white' : 'text-[#9CA3B4] hover:text-white'
             }`}
           >
             Sign In
@@ -102,7 +102,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             type="button"
             onClick={() => switchMode('signup')}
             className={`h-9 rounded-md text-xs font-semibold transition-colors ${
-              mode === 'signup' ? 'bg-[#202027] text-white' : 'text-[#A5A5B0] hover:text-white'
+              mode === 'signup' ? 'bg-[#1A1D26] text-white' : 'text-[#9CA3B4] hover:text-white'
             }`}
           >
             Create Account
@@ -120,7 +120,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
       )}
 
       {resetSent && (
-        <p className="mb-4 rounded-lg bg-[#FF6B24]/10 border border-[#FF6B24]/30 px-3.5 py-2.5 text-xs text-[#FFD3B8]">
+        <p className="mb-4 rounded-lg bg-[#FF5F1F]/10 border border-[#FF5F1F]/30 px-3.5 py-2.5 text-xs text-[#FFD3B8]">
           Password reset link sent to {email}. Check your inbox and spam folder.
         </p>
       )}
@@ -128,7 +128,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         {mode === 'signup' && (
           <div>
-            <label htmlFor="auth-name" className="block text-xs font-medium text-[#A5A5B0] mb-1.5">
+            <label htmlFor="auth-name" className="block text-xs font-medium text-[#9CA3B4] mb-1.5">
               Display name
             </label>
             <div className="relative">
@@ -140,14 +140,14 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="w-full h-11 rounded-lg bg-[#202027] border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-[#7D7D8C] focus:border-[#FF6B24] focus:outline-none"
+                className="w-full h-11 rounded-lg bg-[#1A1D26] border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-[#7D7D8C] focus:border-[#FF5F1F] focus:outline-none"
               />
             </div>
           </div>
         )}
 
         <div>
-          <label htmlFor="auth-email" className="block text-xs font-medium text-[#A5A5B0] mb-1.5">
+          <label htmlFor="auth-email" className="block text-xs font-medium text-[#9CA3B4] mb-1.5">
             Email address (Gmail supported)
           </label>
           <div className="relative">
@@ -160,7 +160,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@gmail.com"
-              className="w-full h-11 rounded-lg bg-[#202027] border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-[#7D7D8C] focus:border-[#FF6B24] focus:outline-none"
+              className="w-full h-11 rounded-lg bg-[#1A1D26] border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-[#7D7D8C] focus:border-[#FF5F1F] focus:outline-none"
             />
           </div>
         </div>
@@ -168,14 +168,14 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
         {mode !== 'reset' && (
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="auth-password" className="text-xs font-medium text-[#A5A5B0]">
+              <label htmlFor="auth-password" className="text-xs font-medium text-[#9CA3B4]">
                 Password
               </label>
               {mode === 'signin' && (
                 <button
                   type="button"
                   onClick={() => switchMode('reset')}
-                  className="text-xs font-medium text-[#FF8747] hover:underline"
+                  className="text-xs font-medium text-[#FF7E42] hover:underline"
                 >
                   Forgot password?
                 </button>
@@ -192,7 +192,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={mode === 'signup' ? 'Minimum 6 characters' : 'Enter password'}
-                className="w-full h-11 rounded-lg bg-[#202027] border border-white/10 pl-10 pr-10 text-sm text-white placeholder:text-[#7D7D8C] focus:border-[#FF6B24] focus:outline-none"
+                className="w-full h-11 rounded-lg bg-[#1A1D26] border border-white/10 pl-10 pr-10 text-sm text-white placeholder:text-[#7D7D8C] focus:border-[#FF5F1F] focus:outline-none"
               />
               <button
                 type="button"
@@ -209,7 +209,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
         <button
           type="submit"
           disabled={signingIn}
-          className="w-full h-11 rounded-lg bg-[#FF6B24] text-sm font-semibold text-white hover:bg-[#FF8747] disabled:opacity-60 transition-colors"
+          className="w-full h-11 rounded-lg bg-[#FF5F1F] text-sm font-semibold text-white hover:bg-[#FF7E42] disabled:opacity-60 transition-colors"
         >
           {signingIn
             ? 'Please wait...'
@@ -224,7 +224,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
           <button
             type="button"
             onClick={() => switchMode('signin')}
-            className="w-full text-center text-xs font-medium text-[#A5A5B0] hover:text-white"
+            className="w-full text-center text-xs font-medium text-[#9CA3B4] hover:text-white"
           >
             Back to Sign In
           </button>

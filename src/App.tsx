@@ -17,7 +17,7 @@ const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage').then(
 
 const PageLoader: React.FC = () => (
   <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 py-16">
-    <div className="h-64 rounded-2xl bg-[#18181F] animate-pulse" />
+    <div className="h-64 rounded-2xl bg-[#13151B] animate-pulse" />
   </div>
 );
 

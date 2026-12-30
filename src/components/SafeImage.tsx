@@ -20,12 +20,13 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   className = '',
   eager = false,
 }) => {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const cleanSrc = sanitizeHttpUrl(src);
   const fallback =
     variant === 'hero' ? HERO_FALLBACK : variant === 'avatar' ? AVATAR_FALLBACK : POSTER_FALLBACK;
 
-  const finalSrc = !failed && cleanSrc ? cleanSrc : fallback;
+  const isFailed = Boolean(cleanSrc && failedSrc === cleanSrc);
+  const finalSrc = !isFailed && cleanSrc ? cleanSrc : fallback;
 
   return (
     <img
@@ -36,7 +37,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       decoding="async"
       fetchPriority={eager ? 'high' : 'low'}
       onError={() => {
-        if (!failed) setFailed(true);
+        if (cleanSrc && failedSrc !== cleanSrc) {
+          setFailedSrc(cleanSrc);
+        }
       }}
       className={className}
     />

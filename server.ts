@@ -1321,6 +1321,10 @@ async function bootstrap() {
         .set(parsed.data)
         .where(eq(streamingProviders.id, id))
         .returning();
+      if (!updated) {
+        res.status(404).json({error: 'Provider not found.'});
+        return;
+      }
       res.json({provider: updated});
     } catch (error) {
       console.error('Admin update provider error:', error);
@@ -1356,6 +1360,11 @@ async function bootstrap() {
       console.error('Create announcement error:', error);
       res.status(500).json({error: 'Failed to publish announcement.'});
     }
+  });
+
+  // Return JSON 404 for unknown /api/* routes instead of SPA index.html
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({error: 'API route not found.'});
   });
 
   // ---- FRONTEND SERVING ----

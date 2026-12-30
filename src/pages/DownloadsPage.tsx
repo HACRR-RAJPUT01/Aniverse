@@ -48,21 +48,21 @@ export const DownloadsPage: React.FC = () => {
     <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 pt-6 pb-12 space-y-8">
       <div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">Downloads</h1>
-        <p className="mt-1 text-sm text-[#A5A5B0]">
+        <p className="mt-1 text-sm text-[#9CA3B4]">
           Authorised offline viewing queue. Offline caching is enabled only for titles whose provider licence permits downloads.
         </p>
       </div>
 
       {/* PWA Install Card */}
       {!isInstalled && (
-        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-[#18181F] border border-white/[0.08] p-5">
+        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-[#13151B] border border-white/[0.08] p-5">
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#202027]">
-              <Smartphone className="h-5 w-5 text-[#FF6B24]" aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#1A1D26]">
+              <Smartphone className="h-5 w-5 text-[#FF5F1F]" aria-hidden="true" />
             </div>
             <div>
               <h2 className="font-display text-base font-bold text-white">Install AniVerse App</h2>
-              <p className="mt-1 text-sm text-[#A5A5B0] max-w-lg">
+              <p className="mt-1 text-sm text-[#9CA3B4] max-w-lg">
                 {isIOS
                   ? 'On iPhone or iPad, tap Share in Safari and choose Add to Home Screen for full-screen launch.'
                   : 'Install AniVerse directly on your Android phone or desktop for instant app launch and offline fallback.'}
@@ -73,7 +73,7 @@ export const DownloadsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => void install()}
-              className="shrink-0 rounded-lg bg-[#FF6B24] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF8747] transition-colors min-h-[44px]"
+              className="shrink-0 rounded-lg bg-[#FF5F1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF7E42] transition-colors min-h-[44px]"
             >
               Install App
             </button>
@@ -82,39 +82,39 @@ export const DownloadsPage: React.FC = () => {
       )}
 
       {/* Storage Summary */}
-      <section className="rounded-2xl bg-[#18181F] border border-white/[0.06] p-5 space-y-3">
+      <section className="rounded-2xl bg-[#13151B] border border-white/[0.06] p-5 space-y-3">
         <div className="flex items-center justify-between text-sm">
           <span className="inline-flex items-center gap-2 font-semibold text-white">
-            <HardDrive className="h-4 w-4 text-[#FF6B24]" aria-hidden="true" />
+            <HardDrive className="h-4 w-4 text-[#FF5F1F]" aria-hidden="true" />
             Offline Storage Allocation
           </span>
-          <span className="font-mono text-xs text-[#A5A5B0] tabular-nums">
+          <span className="font-mono text-xs text-[#9CA3B4] tabular-nums">
             {storage.formattedUsed} / {storage.formattedQuota}
           </span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[#101014]">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[#0B0C10]">
           <div
-            className="h-full rounded-full bg-[#FF6B24] transition-all"
+            className="h-full rounded-full bg-[#FF5F1F] transition-all"
             style={{width: `${Math.max(2, storage.percentUsed)}%`}}
           />
         </div>
-        <p className="text-xs text-[#A5A5B0]">
+        <p className="text-xs text-[#9CA3B4]">
           Connection: {isOnline ? 'Online — ready to check availability' : 'Offline — only licensed cached items are playable'}.
         </p>
       </section>
 
       {!firebaseUser ? (
-        <div className="rounded-2xl bg-[#18181F] p-12 text-center">
-          <Download className="mx-auto h-7 w-7 text-[#FF6B24]" aria-hidden="true" />
+        <div className="rounded-2xl bg-[#13151B] p-12 text-center">
+          <Download className="mx-auto h-7 w-7 text-[#FF5F1F]" aria-hidden="true" />
           <h2 className="mt-4 font-display text-xl font-semibold">Sign in to manage downloads</h2>
-          <p className="mt-2 text-sm text-[#A5A5B0] max-w-md mx-auto">
+          <p className="mt-2 text-sm text-[#9CA3B4] max-w-md mx-auto">
             Your offline queue and licence permissions stay tied to your AniVerse account.
           </p>
           <button
             type="button"
             onClick={() => void signIn()}
             disabled={signingIn}
-            className="mt-5 rounded-lg bg-[#FF6B24] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#FF8747]"
+            className="mt-5 rounded-lg bg-[#FF5F1F] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#FF7E42]"
           >
             {signingIn ? 'Signing in...' : 'Sign in with Google'}
           </button>
@@ -122,18 +122,18 @@ export const DownloadsPage: React.FC = () => {
       ) : loading ? (
         <div className="space-y-3">
           {Array.from({length: 3}).map((_, i) => (
-            <div key={i} className="h-24 rounded-xl bg-[#18181F] animate-pulse" />
+            <div key={i} className="h-24 rounded-xl bg-[#13151B] animate-pulse" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl bg-[#18181F] p-12 text-center">
+        <div className="rounded-2xl bg-[#13151B] p-12 text-center">
           <h2 className="font-display text-lg font-semibold">Your download queue is empty</h2>
-          <p className="mt-1 text-sm text-[#A5A5B0] max-w-md mx-auto">
+          <p className="mt-1 text-sm text-[#9CA3B4] max-w-md mx-auto">
             Open any anime page and tap the download button on an episode to check if the provider allows offline viewing.
           </p>
           <Link
             to="/explore"
-            className="mt-5 inline-flex rounded-lg bg-[#FF6B24] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF8747]"
+            className="mt-5 inline-flex rounded-lg bg-[#FF5F1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF7E42]"
           >
             Browse Anime
           </Link>
@@ -143,9 +143,9 @@ export const DownloadsPage: React.FC = () => {
           {items.map((item) => (
             <div
               key={item.id}
-              className="flex items-center gap-4 rounded-xl bg-[#18181F] border border-white/[0.06] p-3.5"
+              className="flex items-center gap-4 rounded-xl bg-[#13151B] border border-white/[0.06] p-3.5"
             >
-              <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-[#202027]">
+              <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-[#1A1D26]">
                 <SafeImage
                   src={item.posterUrl}
                   alt={item.title}
@@ -155,7 +155,7 @@ export const DownloadsPage: React.FC = () => {
               </div>
               <div className="min-w-0 flex-1 space-y-1">
                 <h3 className="truncate text-sm font-semibold text-white">{item.title}</h3>
-                <p className="text-xs text-[#A5A5B0] tabular-nums">
+                <p className="text-xs text-[#9CA3B4] tabular-nums">
                   Episode {item.episodeNumber} · {item.quality} · {item.language.toUpperCase()}
                   {item.sizeMb > 0 ? ` · ${item.sizeMb} MB` : ''}
                 </p>
@@ -167,9 +167,9 @@ export const DownloadsPage: React.FC = () => {
                       : `Status: ${item.status} (${item.progressPct}%)`}
                 </p>
                 {item.licensePermitted && (
-                  <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-[#101014]">
+                  <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-[#0B0C10]">
                     <div
-                      className="h-full bg-[#FF6B24]"
+                      className="h-full bg-[#FF5F1F]"
                       style={{width: `${Math.max(5, item.progressPct)}%`}}
                     />
                   </div>
@@ -179,7 +179,7 @@ export const DownloadsPage: React.FC = () => {
                 type="button"
                 aria-label={`Remove download for ${item.title} episode ${item.episodeNumber}`}
                 onClick={() => void handleRemove(item.id)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#A5A5B0] hover:bg-white/10 hover:text-red-400 transition-colors"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#9CA3B4] hover:bg-white/10 hover:text-red-400 transition-colors"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

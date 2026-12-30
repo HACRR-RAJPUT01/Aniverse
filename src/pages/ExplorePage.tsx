@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {Search, SlidersHorizontal, X} from 'lucide-react';
 import {AnimeCard} from '../components/AnimeCard';
@@ -48,9 +48,16 @@ export const ExplorePage: React.FC = () => {
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const reqIdRef = useRef(0);
 
   const fetchCatalog = useCallback(
     async (targetPage: number, append = false) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const reqId = ++reqIdRef.current;
+
       setLoading(true);
       setError(null);
       try {
@@ -58,9 +65,11 @@ export const ExplorePage: React.FC = () => {
           const searchType = type === 'movie' ? 'all' : type === 'series' ? 'anime' : 'all';
           const res = await fetch(
             `/api/search?q=${encodeURIComponent(query.trim())}&type=${searchType}`,
+            {signal: controller.signal},
           );
           if (!res.ok) throw new Error('Search failed');
           const data = (await res.json()) as {results: AnimeSummary[]};
+          if (reqId !== reqIdRef.current) return;
           setResults(data.results ?? []);
           setHasMore(false);
         } else {
@@ -74,16 +83,23 @@ export const ExplorePage: React.FC = () => {
           else qs.set('sort', 'trending');
           if (type === 'movie') qs.set('format', 'MOVIE');
 
-          const res = await fetch(`/api/anime/browse?${qs.toString()}`);
+          const res = await fetch(`/api/anime/browse?${qs.toString()}`, {
+            signal: controller.signal,
+          });
           if (!res.ok) throw new Error('Browse failed');
           const data = (await res.json()) as {results: AnimeSummary[]; hasMore: boolean};
+          if (reqId !== reqIdRef.current) return;
           setResults((prev) => (append ? [...prev, ...(data.results ?? [])] : (data.results ?? [])));
           setHasMore(Boolean(data.hasMore));
         }
-      } catch {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (reqId !== reqIdRef.current) return;
         setError('Could not load discovery results. Check your connection and retry.');
       } finally {
-        setLoading(false);
+        if (reqId === reqIdRef.current) {
+          setLoading(false);
+        }
       }
     },
     [query, genre, year, sort, type],
@@ -96,6 +112,10 @@ export const ExplorePage: React.FC = () => {
     }, query ? 280 : 0);
     return () => clearTimeout(timer);
   }, [fetchCatalog, query]);
+
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
   // Sync local filter state when navigating via header links (e.g., Explore <-> Movies) or genre links
   const urlQ = searchParams.get('q') ?? '';
@@ -191,7 +211,7 @@ export const ExplorePage: React.FC = () => {
     <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 pt-6 pb-12 space-y-6">
       <div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">Explore</h1>
-        <p className="mt-1 text-sm text-[#A5A5B0]">
+        <p className="mt-1 text-sm text-[#9CA3B4]">
           Search anime series, movies, genres, studios, and languages.
         </p>
       </div>
@@ -206,7 +226,7 @@ export const ExplorePage: React.FC = () => {
       >
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A5A5B0]"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9CA3B4]"
             aria-hidden="true"
           />
           <label htmlFor="explore-search-input" className="sr-only">
@@ -218,14 +238,14 @@ export const ExplorePage: React.FC = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search Naruto, One Piece, Demon Slayer..."
-            className="w-full h-12 rounded-xl bg-[#18181F] border border-white/10 pl-10 pr-10 text-sm text-white placeholder:text-[#7D7D8C] focus:border-[#FF6B24] focus:outline-none transition-colors"
+            className="w-full h-12 rounded-xl bg-[#13151B] border border-white/10 pl-10 pr-10 text-sm text-white placeholder:text-[#7D7D8C] focus:border-[#FF5F1F] focus:outline-none transition-colors"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#A5A5B0] hover:text-white"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#9CA3B4] hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -237,8 +257,8 @@ export const ExplorePage: React.FC = () => {
           aria-expanded={showFilters}
           className={`inline-flex h-12 items-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors shrink-0 border ${
             showFilters || activeFilterCount > 0
-              ? 'bg-[#202027] border-[#FF6B24]/60 text-white'
-              : 'bg-[#18181F] border-white/10 text-[#A5A5B0] hover:text-white'
+              ? 'bg-[#1A1D26] border-[#FF5F1F]/60 text-white'
+              : 'bg-[#13151B] border-white/10 text-[#9CA3B4] hover:text-white'
           }`}
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -272,8 +292,8 @@ export const ExplorePage: React.FC = () => {
               onClick={chip.action}
               className={`whitespace-nowrap shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors min-h-[36px] ${
                 isActive
-                  ? 'bg-[#FF6B24] text-white'
-                  : 'bg-[#18181F] text-[#A5A5B0] hover:bg-[#202027] hover:text-white'
+                  ? 'bg-[#FF5F1F] text-white'
+                  : 'bg-[#13151B] text-[#9CA3B4] hover:bg-[#1A1D26] hover:text-white'
               }`}
             >
               {chip.label}
@@ -285,13 +305,13 @@ export const ExplorePage: React.FC = () => {
       {/* Trending Searches Suggestions */}
       {!query && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-[#A5A5B0] mr-1">Trending:</span>
+          <span className="text-xs font-medium text-[#9CA3B4] mr-1">Trending:</span>
           {TRENDING_SEARCHES.map((term) => (
             <button
               key={term}
               type="button"
               onClick={() => setQuery(term)}
-              className="rounded-lg bg-[#18181F]/70 border border-white/[0.06] px-3 py-1.5 text-xs font-medium text-white/85 hover:bg-[#202027] hover:text-[#FF8747] transition-colors"
+              className="rounded-lg bg-[#13151B]/70 border border-white/[0.06] px-3 py-1.5 text-xs font-medium text-white/85 hover:bg-[#1A1D26] hover:text-[#FF7E42] transition-colors"
             >
               {term}
             </button>
@@ -301,9 +321,9 @@ export const ExplorePage: React.FC = () => {
 
       {/* Expandable Filter Panel */}
       {showFilters && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 rounded-2xl bg-[#18181F] border border-white/[0.08] p-4 sm:p-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 rounded-2xl bg-[#13151B] border border-white/[0.08] p-4 sm:p-5">
           <div>
-            <label htmlFor="filter-type" className="block text-xs font-medium text-[#A5A5B0] mb-1.5">
+            <label htmlFor="filter-type" className="block text-xs font-medium text-[#9CA3B4] mb-1.5">
               Format
             </label>
             <select
@@ -314,7 +334,7 @@ export const ExplorePage: React.FC = () => {
                 setType(v);
                 syncUrlParams({type: v});
               }}
-              className="w-full h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white focus:border-[#FF6B24] focus:outline-none"
+              className="w-full h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white focus:border-[#FF5F1F] focus:outline-none"
             >
               <option value="all">All titles</option>
               <option value="series">Anime series</option>
@@ -322,7 +342,7 @@ export const ExplorePage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label htmlFor="filter-genre" className="block text-xs font-medium text-[#A5A5B0] mb-1.5">
+            <label htmlFor="filter-genre" className="block text-xs font-medium text-[#9CA3B4] mb-1.5">
               Genre
             </label>
             <select
@@ -333,7 +353,7 @@ export const ExplorePage: React.FC = () => {
                 setGenre(v);
                 syncUrlParams({genre: v});
               }}
-              className="w-full h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white focus:border-[#FF6B24] focus:outline-none"
+              className="w-full h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white focus:border-[#FF5F1F] focus:outline-none"
             >
               <option value="">All genres</option>
               {GENRES.map((g) => (
@@ -342,7 +362,7 @@ export const ExplorePage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label htmlFor="filter-year" className="block text-xs font-medium text-[#A5A5B0] mb-1.5">
+            <label htmlFor="filter-year" className="block text-xs font-medium text-[#9CA3B4] mb-1.5">
               Release Year
             </label>
             <select
@@ -353,7 +373,7 @@ export const ExplorePage: React.FC = () => {
                 setYear(v);
                 syncUrlParams({year: v});
               }}
-              className="w-full h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white focus:border-[#FF6B24] focus:outline-none"
+              className="w-full h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white focus:border-[#FF5F1F] focus:outline-none"
             >
               <option value="">Any year</option>
               {YEARS.map((y) => (
@@ -362,7 +382,7 @@ export const ExplorePage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label htmlFor="filter-language" className="block text-xs font-medium text-[#A5A5B0] mb-1.5">
+            <label htmlFor="filter-language" className="block text-xs font-medium text-[#9CA3B4] mb-1.5">
               Audio / Language
             </label>
             <select
@@ -373,7 +393,7 @@ export const ExplorePage: React.FC = () => {
                 setLanguage(v);
                 syncUrlParams({language: v});
               }}
-              className="w-full h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white focus:border-[#FF6B24] focus:outline-none"
+              className="w-full h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white focus:border-[#FF5F1F] focus:outline-none"
             >
               <option value="all">All languages</option>
               <option value="sub">Japanese (Sub)</option>
@@ -382,7 +402,7 @@ export const ExplorePage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label htmlFor="filter-sort" className="block text-xs font-medium text-[#A5A5B0] mb-1.5">
+            <label htmlFor="filter-sort" className="block text-xs font-medium text-[#9CA3B4] mb-1.5">
               Sort By
             </label>
             <select
@@ -393,7 +413,7 @@ export const ExplorePage: React.FC = () => {
                 setSort(v);
                 syncUrlParams({sort: v});
               }}
-              className="w-full h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white focus:border-[#FF6B24] focus:outline-none"
+              className="w-full h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white focus:border-[#FF5F1F] focus:outline-none"
             >
               <option value="popular">Popularity</option>
               <option value="rating">Highest Rated</option>
@@ -402,7 +422,7 @@ export const ExplorePage: React.FC = () => {
             </select>
           </div>
           <div className="sm:col-span-2 lg:col-span-4">
-            <label htmlFor="filter-studio" className="block text-xs font-medium text-[#A5A5B0] mb-1.5">
+            <label htmlFor="filter-studio" className="block text-xs font-medium text-[#9CA3B4] mb-1.5">
               Studio or Keyword
             </label>
             <input
@@ -411,14 +431,14 @@ export const ExplorePage: React.FC = () => {
               value={studio}
               onChange={(e) => setStudio(e.target.value)}
               placeholder="Filter results by studio name or keyword..."
-              className="w-full h-10 rounded-lg bg-[#202027] border border-white/10 px-3 text-sm text-white placeholder:text-[#7D7D8C] focus:border-[#FF6B24] focus:outline-none"
+              className="w-full h-10 rounded-lg bg-[#1A1D26] border border-white/10 px-3 text-sm text-white placeholder:text-[#7D7D8C] focus:border-[#FF5F1F] focus:outline-none"
             />
           </div>
           <div className="flex items-end">
             <button
               type="button"
               onClick={clearFilters}
-              className="w-full h-10 rounded-lg border border-white/15 text-sm font-medium text-white hover:bg-[#202027] transition-colors"
+              className="w-full h-10 rounded-lg border border-white/15 text-sm font-medium text-white hover:bg-[#1A1D26] transition-colors"
             >
               Reset Filters
             </button>
@@ -427,7 +447,7 @@ export const ExplorePage: React.FC = () => {
       )}
 
       {/* Results Header */}
-      <div className="flex items-center justify-between text-sm text-[#A5A5B0]">
+      <div className="flex items-center justify-between text-sm text-[#9CA3B4]">
         <span className="tabular-nums">
           {loading && results.length === 0
             ? 'Loading catalog...'
@@ -437,12 +457,12 @@ export const ExplorePage: React.FC = () => {
 
       {/* Error State */}
       {error && (
-        <div className="rounded-xl bg-[#18181F] border border-red-500/30 p-6 text-center">
+        <div className="rounded-xl bg-[#13151B] border border-red-500/30 p-6 text-center">
           <p className="text-sm text-white">{error}</p>
           <button
             type="button"
             onClick={() => void fetchCatalog(1, false)}
-            className="mt-3 rounded-lg bg-[#FF6B24] px-5 py-2 text-sm font-semibold text-white hover:bg-[#FF8747]"
+            className="mt-3 rounded-lg bg-[#FF5F1F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#FF7E42]"
           >
             Try again
           </button>
@@ -454,22 +474,22 @@ export const ExplorePage: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-7">
           {Array.from({length: 12}).map((_, idx) => (
             <div key={idx} className="space-y-2">
-              <div className="aspect-[3/4] rounded-xl bg-[#18181F] animate-pulse" />
-              <div className="h-4 w-3/4 rounded bg-[#18181F] animate-pulse" />
-              <div className="h-3 w-1/2 rounded bg-[#18181F] animate-pulse" />
+              <div className="aspect-[3/4] rounded-xl bg-[#13151B] animate-pulse" />
+              <div className="h-4 w-3/4 rounded bg-[#13151B] animate-pulse" />
+              <div className="h-3 w-1/2 rounded bg-[#13151B] animate-pulse" />
             </div>
           ))}
         </div>
       ) : displayedResults.length === 0 ? (
-        <div className="rounded-2xl bg-[#18181F] p-12 text-center">
+        <div className="rounded-2xl bg-[#13151B] p-12 text-center">
           <h2 className="font-display text-xl font-semibold">No matching titles found</h2>
-          <p className="mt-2 text-sm text-[#A5A5B0]">
+          <p className="mt-2 text-sm text-[#9CA3B4]">
             Try a different title, remove a genre filter, or browse popular anime.
           </p>
           <button
             type="button"
             onClick={clearFilters}
-            className="mt-5 rounded-lg bg-[#FF6B24] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF8747] transition-colors"
+            className="mt-5 rounded-lg bg-[#FF5F1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF7E42] transition-colors"
           >
             Reset search &amp; filters
           </button>
@@ -492,7 +512,7 @@ export const ExplorePage: React.FC = () => {
                   setPage(next);
                   void fetchCatalog(next, true);
                 }}
-                className="rounded-lg bg-[#202027] border border-white/10 px-6 py-3 text-sm font-semibold text-white hover:bg-[#2A2A34] disabled:opacity-50 transition-colors"
+                className="rounded-lg bg-[#1A1D26] border border-white/10 px-6 py-3 text-sm font-semibold text-white hover:bg-[#2A2A34] disabled:opacity-50 transition-colors"
               >
                 {loading ? 'Loading...' : 'Load more'}
               </button>

@@ -51,7 +51,7 @@ export const LazyShelf: React.FC<LazyShelfProps> = ({
     <div
       ref={holderRef}
       aria-hidden="true"
-      className={`w-full ${minHeightClass} rounded-2xl bg-[#18181F]/60 animate-pulse`}
+      className={`w-full ${minHeightClass} rounded-2xl bg-[#13151B]/60 animate-pulse`}
     />
   );
 };

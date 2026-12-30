@@ -36,7 +36,7 @@ export const HorizontalShelf: React.FC<HorizontalShelfProps> = ({
           {seeAllTo && (
             <Link
               to={seeAllTo}
-              className="text-sm font-medium text-[#A5A5B0] hover:text-white transition-colors mr-1"
+              className="text-sm font-medium text-[#9CA3B4] hover:text-white transition-colors mr-1"
             >
               {seeAllLabel}
             </Link>
@@ -46,7 +46,7 @@ export const HorizontalShelf: React.FC<HorizontalShelfProps> = ({
               type="button"
               onClick={() => scrollByDirection('left')}
               aria-label={`Scroll ${title} left`}
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#18181F] border border-white/10 text-[#A5A5B0] hover:bg-[#202027] hover:text-white transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#13151B] border border-white/10 text-[#9CA3B4] hover:bg-[#1A1D26] hover:text-white transition-colors"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -54,7 +54,7 @@ export const HorizontalShelf: React.FC<HorizontalShelfProps> = ({
               type="button"
               onClick={() => scrollByDirection('right')}
               aria-label={`Scroll ${title} right`}
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#18181F] border border-white/10 text-[#A5A5B0] hover:bg-[#202027] hover:text-white transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#13151B] border border-white/10 text-[#9CA3B4] hover:bg-[#1A1D26] hover:text-white transition-colors"
             >
               <ChevronRight className="h-4 w-4" />
             </button>

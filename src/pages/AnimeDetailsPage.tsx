@@ -164,9 +164,9 @@ export const AnimeDetailsPage: React.FC = () => {
   if (loading) {
     return (
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
-        <div className="h-[320px] rounded-2xl bg-[#18181F] animate-pulse" />
-        <div className="h-8 w-1/3 rounded bg-[#18181F] animate-pulse" />
-        <div className="h-24 w-2/3 rounded bg-[#18181F] animate-pulse" />
+        <div className="h-[320px] rounded-2xl bg-[#13151B] animate-pulse" />
+        <div className="h-8 w-1/3 rounded bg-[#13151B] animate-pulse" />
+        <div className="h-24 w-2/3 rounded bg-[#13151B] animate-pulse" />
       </div>
     );
   }
@@ -175,11 +175,11 @@ export const AnimeDetailsPage: React.FC = () => {
     return (
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 py-20 text-center">
         <h1 className="text-2xl font-bold">Title unavailable</h1>
-        <p className="mt-2 text-sm text-[#A5A5B0]">{error ?? 'Could not find this anime.'}</p>
+        <p className="mt-2 text-sm text-[#9CA3B4]">{error ?? 'Could not find this anime.'}</p>
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="mt-5 rounded-lg bg-[#FF6B24] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF8747]"
+          className="mt-5 rounded-lg bg-[#FF5F1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF7E42]"
         >
           Go back
         </button>
@@ -192,7 +192,7 @@ export const AnimeDetailsPage: React.FC = () => {
   return (
     <div className="pb-14">
       {/* Large Cover Banner */}
-      <div className="relative h-[260px] sm:h-[340px] lg:h-[400px] w-full overflow-hidden bg-[#18181F]">
+      <div className="relative h-[260px] sm:h-[340px] lg:h-[400px] w-full overflow-hidden bg-[#13151B]">
         <SafeImage
           src={detail.bannerUrl ?? detail.posterUrl}
           alt={detail.title}
@@ -200,13 +200,13 @@ export const AnimeDetailsPage: React.FC = () => {
           eager
           className="h-full w-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#101014] via-[#101014]/65 to-[#101014]/25" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C10] via-[#0B0C10]/65 to-[#0B0C10]/25" />
         <div className="absolute top-4 left-4 sm:left-6 lg:left-8">
           <button
             type="button"
             onClick={() => navigate(-1)}
             aria-label="Go back"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#101014]/75 border border-white/15 text-white hover:bg-[#202027] transition-colors"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#0B0C10]/75 border border-white/15 text-white hover:bg-[#1A1D26] transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -217,7 +217,7 @@ export const AnimeDetailsPage: React.FC = () => {
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 -mt-28 sm:-mt-32 relative z-10">
         <div className="flex flex-col md:flex-row gap-6 lg:gap-8">
           {/* Poster */}
-          <div className="w-36 sm:w-44 md:w-52 shrink-0 overflow-hidden rounded-2xl bg-[#202027] shadow-2xl border border-white/10 self-start">
+          <div className="w-36 sm:w-44 md:w-52 shrink-0 overflow-hidden rounded-2xl bg-[#1A1D26] shadow-2xl border border-white/10 self-start">
             <SafeImage
               src={detail.posterUrl}
               alt={detail.title}
@@ -233,15 +233,15 @@ export const AnimeDetailsPage: React.FC = () => {
               {detail.title}
             </h1>
             {detail.titleJapanese && detail.titleJapanese !== detail.title && (
-              <p className="mt-1 text-sm text-[#A5A5B0]">{detail.titleJapanese}</p>
+              <p className="mt-1 text-sm text-[#9CA3B4]">{detail.titleJapanese}</p>
             )}
 
             {/* Clean Unboxed Metadata */}
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[#A5A5B0] tabular-nums">
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[#9CA3B4] tabular-nums">
               {score !== '—' && (
                 <>
                   <span className="inline-flex items-center gap-1 text-white font-semibold">
-                    <Star className="h-4 w-4 fill-[#FF6B24] text-[#FF6B24]" aria-hidden="true" />
+                    <Star className="h-4 w-4 fill-[#FF5F1F] text-[#FF5F1F]" aria-hidden="true" />
                     {score}
                   </span>
                   <span aria-hidden="true">·</span>
@@ -292,7 +292,7 @@ export const AnimeDetailsPage: React.FC = () => {
                     2 * 60 * 1000,
                   )
                 }
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF6B24] px-6 py-3 text-sm font-semibold text-white hover:bg-[#FF8747] transition-colors min-h-[44px]"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF5F1F] px-6 py-3 text-sm font-semibold text-white hover:bg-[#FF7E42] transition-colors min-h-[44px]"
               >
                 <Play className="h-4 w-4 fill-white" aria-hidden="true" />
                 Watch Now
@@ -307,7 +307,7 @@ export const AnimeDetailsPage: React.FC = () => {
                     id="library-status-select"
                     value={savedEntry.status}
                     onChange={(e) => void handleStatusChange(e.target.value as LibraryStatus)}
-                    className="h-11 rounded-lg bg-[#202027] border border-[#FF6B24]/50 px-3 text-sm font-medium text-white focus:outline-none"
+                    className="h-11 rounded-lg bg-[#1A1D26] border border-[#FF5F1F]/50 px-3 text-sm font-medium text-white focus:outline-none"
                   >
                     {STATUS_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -317,9 +317,9 @@ export const AnimeDetailsPage: React.FC = () => {
                     type="button"
                     onClick={() => void removeLibraryItem(detail.id)}
                     aria-label="Remove from library"
-                    className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[#18181F] border border-white/10 px-3.5 text-sm text-[#A5A5B0] hover:text-white transition-colors"
+                    className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[#13151B] border border-white/10 px-3.5 text-sm text-[#9CA3B4] hover:text-white transition-colors"
                   >
-                    <BookmarkCheck className="h-4 w-4 text-[#FF6B24]" aria-hidden="true" />
+                    <BookmarkCheck className="h-4 w-4 text-[#FF5F1F]" aria-hidden="true" />
                     Remove
                   </button>
                 </div>
@@ -327,7 +327,7 @@ export const AnimeDetailsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void handleStatusChange('watchlist')}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#202027] border border-white/15 px-5 py-3 text-sm font-medium text-white hover:bg-[#2A2A34] transition-colors min-h-[44px]"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1A1D26] border border-white/15 px-5 py-3 text-sm font-medium text-white hover:bg-[#2A2A34] transition-colors min-h-[44px]"
                 >
                   <Bookmark className="h-4 w-4" aria-hidden="true" />
                   Add to My List
@@ -340,18 +340,18 @@ export const AnimeDetailsPage: React.FC = () => {
                 aria-label={savedEntry?.isFavourite ? 'Remove from favourites' : 'Add to favourites'}
                 className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors ${
                   savedEntry?.isFavourite
-                    ? 'bg-[#FF6B24]/15 border-[#FF6B24] text-[#FF6B24]'
-                    : 'bg-[#18181F] border-white/10 text-[#A5A5B0] hover:text-white'
+                    ? 'bg-[#FF5F1F]/15 border-[#FF5F1F] text-[#FF5F1F]'
+                    : 'bg-[#13151B] border-white/10 text-[#9CA3B4] hover:text-white'
                 }`}
               >
-                <Heart className={`h-4 w-4 ${savedEntry?.isFavourite ? 'fill-[#FF6B24]' : ''}`} />
+                <Heart className={`h-4 w-4 ${savedEntry?.isFavourite ? 'fill-[#FF5F1F]' : ''}`} />
               </button>
 
               <button
                 type="button"
                 onClick={() => void handleShare()}
                 aria-label="Share title"
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#18181F] border border-white/10 px-4 text-sm font-medium text-[#A5A5B0] hover:text-white transition-colors"
+                className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#13151B] border border-white/10 px-4 text-sm font-medium text-[#9CA3B4] hover:text-white transition-colors"
               >
                 <Share2 className="h-4 w-4" aria-hidden="true" />
                 Share
@@ -372,7 +372,7 @@ export const AnimeDetailsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSynopsisExpanded((v) => !v)}
-                    className="mt-1.5 text-xs font-semibold text-[#FF8747] hover:underline"
+                    className="mt-1.5 text-xs font-semibold text-[#FF7E42] hover:underline"
                   >
                     {synopsisExpanded ? 'Show less' : 'Read more'}
                   </button>
@@ -383,31 +383,31 @@ export const AnimeDetailsPage: React.FC = () => {
             {/* Technical Metadata Grid */}
             <dl className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-white/[0.08] pt-5 text-sm max-w-3xl">
               <div>
-                <dt className="text-xs text-[#A5A5B0]">Studio</dt>
+                <dt className="text-xs text-[#9CA3B4]">Studio</dt>
                 <dd className="mt-1 font-medium text-white truncate">
                   {detail.studios.join(', ') || 'Official Partner'}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-[#A5A5B0]">Audio</dt>
+                <dt className="text-xs text-[#9CA3B4]">Audio</dt>
                 <dd className="mt-1 font-medium text-white">
                   {detail.languages || 'Sub · English Dub'}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-[#A5A5B0]">Subtitles</dt>
+                <dt className="text-xs text-[#9CA3B4]">Subtitles</dt>
                 <dd className="mt-1 font-medium text-white">
                   {(detail.availableSubtitles ?? ['English']).join(', ')}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-[#A5A5B0]">Your Rating</dt>
+                <dt className="text-xs text-[#9CA3B4]">Your Rating</dt>
                 <dd className="mt-1 flex items-center gap-1">
                   <select
                     aria-label="Rate this title"
                     value={userRating}
                     onChange={(e) => void handleRate(Number(e.target.value))}
-                    className="rounded-md bg-[#18181F] border border-white/10 px-2 py-1 text-xs text-white focus:border-[#FF6B24] focus:outline-none"
+                    className="rounded-md bg-[#13151B] border border-white/10 px-2 py-1 text-xs text-white focus:border-[#FF5F1F] focus:outline-none"
                   >
                     <option value={0}>Rate (1–10)</option>
                     {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
@@ -439,8 +439,8 @@ export const AnimeDetailsPage: React.FC = () => {
                     }}
                     className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                       active
-                        ? 'bg-[#FF6B24] text-white'
-                        : 'bg-[#18181F] text-[#A5A5B0] hover:bg-[#202027] hover:text-white'
+                        ? 'bg-[#FF5F1F] text-white'
+                        : 'bg-[#13151B] text-[#9CA3B4] hover:bg-[#1A1D26] hover:text-white'
                     }`}
                   >
                     {s.label}: {s.title}
@@ -457,7 +457,7 @@ export const AnimeDetailsPage: React.FC = () => {
             <h2 id="episodes-heading" className="font-display text-xl sm:text-2xl font-bold tracking-tight">
               Episodes
             </h2>
-            <span className="text-sm text-[#A5A5B0] tabular-nums">
+            <span className="text-sm text-[#9CA3B4] tabular-nums">
               {detail.episodes.length} available
             </span>
           </div>
@@ -465,7 +465,7 @@ export const AnimeDetailsPage: React.FC = () => {
             {detail.episodes.slice(0, visibleEpCount).map((ep) => (
               <div
                 key={ep.number}
-                className="group flex items-center gap-3.5 rounded-xl bg-[#18181F] p-2.5 hover:bg-[#202027] transition-colors"
+                className="group flex items-center gap-3.5 rounded-xl bg-[#13151B] p-2.5 hover:bg-[#1A1D26] transition-colors"
               >
                 <Link
                   to={`/watch/${encodeURIComponent(detail.id)}/${ep.number}`}
@@ -475,7 +475,7 @@ export const AnimeDetailsPage: React.FC = () => {
                       2 * 60 * 1000,
                     )
                   }
-                  className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg bg-[#202027]"
+                  className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg bg-[#1A1D26]"
                 >
                   <SafeImage
                     src={ep.thumbnailUrl ?? detail.bannerUrl ?? detail.posterUrl}
@@ -495,13 +495,13 @@ export const AnimeDetailsPage: React.FC = () => {
                     to={`/watch/${encodeURIComponent(detail.id)}/${ep.number}`}
                     className="block"
                   >
-                    <p className="text-xs font-mono text-[#FF8747] tabular-nums">
+                    <p className="text-xs font-mono text-[#FF7E42] tabular-nums">
                       EP {ep.number}
                     </p>
-                    <h3 className="truncate text-sm font-semibold text-white group-hover:text-[#FF8747] transition-colors">
+                    <h3 className="truncate text-sm font-semibold text-white group-hover:text-[#FF7E42] transition-colors">
                       {ep.title}
                     </h3>
-                    <p className="mt-0.5 text-xs text-[#A5A5B0] tabular-nums">
+                    <p className="mt-0.5 text-xs text-[#9CA3B4] tabular-nums">
                       {formatDurationLabel(ep.durationSeconds)}
                       {ep.releaseDate ? ` · ${ep.releaseDate}` : ''}
                     </p>
@@ -511,7 +511,7 @@ export const AnimeDetailsPage: React.FC = () => {
                   type="button"
                   onClick={() => void handleQueueDownload(ep.number, ep.title)}
                   aria-label={`Download episode ${ep.number}`}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#A5A5B0] hover:bg-white/10 hover:text-white transition-colors"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#9CA3B4] hover:bg-white/10 hover:text-white transition-colors"
                 >
                   <Download className="h-4 w-4" />
                 </button>
@@ -523,14 +523,14 @@ export const AnimeDetailsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setVisibleEpCount((n) => n + 48)}
-                className="rounded-lg bg-[#202027] border border-white/10 px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2A2A34] transition-colors"
+                className="rounded-lg bg-[#1A1D26] border border-white/10 px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2A2A34] transition-colors"
               >
                 Show next 48 episodes ({detail.episodes.length - visibleEpCount} remaining)
               </button>
               <button
                 type="button"
                 onClick={() => setVisibleEpCount(detail.episodes.length)}
-                className="rounded-lg bg-[#18181F] border border-white/10 px-4 py-2.5 text-sm font-medium text-[#A5A5B0] hover:text-white transition-colors"
+                className="rounded-lg bg-[#13151B] border border-white/10 px-4 py-2.5 text-sm font-medium text-[#9CA3B4] hover:text-white transition-colors"
               >
                 Show all
               </button>

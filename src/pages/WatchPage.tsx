@@ -498,7 +498,7 @@ export const WatchPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to={`/anime/${encodeURIComponent(animeId)}`}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#18181F] border border-white/10 text-white hover:bg-[#202027] transition-colors"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#13151B] border border-white/10 text-white hover:bg-[#1A1D26] transition-colors"
             aria-label="Back to anime details"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -507,7 +507,7 @@ export const WatchPage: React.FC = () => {
             <h1 className="truncate font-display text-base sm:text-xl font-bold text-white">
               {detail?.title ?? 'Now Playing'}
             </h1>
-            <p className="text-xs text-[#A5A5B0] tabular-nums truncate">
+            <p className="text-xs text-[#9CA3B4] tabular-nums truncate">
               Episode {episodeNumber}
               {currentEpisodeTitle && currentEpisodeTitle !== `Episode ${episodeNumber}`
                 ? ` · ${currentEpisodeTitle}`
@@ -521,7 +521,7 @@ export const WatchPage: React.FC = () => {
             type="button"
             disabled={!hasPrev}
             onClick={() => goToEpisode(episodeNumber - 1)}
-            className="inline-flex h-9 sm:h-10 items-center gap-1 rounded-lg bg-[#18181F] border border-white/10 px-2.5 sm:px-3 text-xs font-medium text-white hover:bg-[#202027] disabled:opacity-40 transition-colors"
+            className="inline-flex h-9 sm:h-10 items-center gap-1 rounded-lg bg-[#13151B] border border-white/10 px-2.5 sm:px-3 text-xs font-medium text-white hover:bg-[#1A1D26] disabled:opacity-40 transition-colors"
           >
             <ChevronLeft className="h-4 w-4" />
             Prev
@@ -530,7 +530,7 @@ export const WatchPage: React.FC = () => {
             type="button"
             disabled={!hasNext}
             onClick={() => goToEpisode(episodeNumber + 1)}
-            className="inline-flex h-9 sm:h-10 items-center gap-1 rounded-lg bg-[#FF6B24] px-3 sm:px-3.5 text-xs font-semibold text-white hover:bg-[#FF8747] disabled:opacity-40 transition-colors"
+            className="inline-flex h-9 sm:h-10 items-center gap-1 rounded-lg bg-[#FF5F1F] px-3 sm:px-3.5 text-xs font-semibold text-white hover:bg-[#FF7E42] disabled:opacity-40 transition-colors"
           >
             Next
             <ChevronRight className="h-4 w-4" />
@@ -555,8 +555,8 @@ export const WatchPage: React.FC = () => {
             }`}
           >
             {showBlockingLoader ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-[#A5A5B0] bg-[#141419] sm:rounded-2xl border border-white/[0.08]">
-                <div className="h-8 w-8 rounded-full border-2 border-[#FF6B24] border-t-transparent animate-spin" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-[#9CA3B4] bg-[#141419] sm:rounded-2xl border border-white/[0.08]">
+                <div className="h-8 w-8 rounded-full border-2 border-[#FF5F1F] border-t-transparent animate-spin" />
                 <span>Loading stream...</span>
               </div>
             ) : (!activeSource && (error || !loading)) ? (
@@ -568,7 +568,7 @@ export const WatchPage: React.FC = () => {
                       : 'Hindi stream unavailable'
                     : `Stream unavailable for ${subOrDub.toUpperCase()}`}
                 </h2>
-                <p className="mt-2 text-xs sm:text-sm text-[#A5A5B0] max-w-md leading-relaxed">
+                <p className="mt-2 text-xs sm:text-sm text-[#9CA3B4] max-w-md leading-relaxed">
                   {error ?? matchingWatchData?.note ?? 'Try selecting another audio language or server below.'}
                 </p>
                 <div className="mt-4 sm:mt-5 flex flex-wrap justify-center gap-2">
@@ -579,8 +579,8 @@ export const WatchPage: React.FC = () => {
                       onClick={() => handleSelectLanguage(lang)}
                       className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-medium transition-colors ${
                         subOrDub === lang
-                          ? 'bg-[#FF6B24] text-white'
-                          : 'bg-[#202027] text-white hover:bg-[#2A2A34]'
+                          ? 'bg-[#FF5F1F] text-white'
+                          : 'bg-[#1A1D26] text-white hover:bg-[#2A2A34]'
                       }`}
                     >
                       {lang === 'sub' ? 'Watch Sub' : lang === 'dub' ? 'Watch English Dub' : 'Retry Hindi'}
@@ -628,7 +628,7 @@ export const WatchPage: React.FC = () => {
                         if (videoRef.current) videoRef.current.currentTime = v;
                         setCurrentTime(v);
                       }}
-                      className="relative z-10 w-full accent-[#FF6B24] h-2 cursor-pointer bg-transparent"
+                      className="relative z-10 w-full accent-[#FF5F1F] h-2 cursor-pointer bg-transparent"
                     />
                   </div>
                   <div className="flex items-center justify-between gap-3 text-white text-xs">
@@ -637,7 +637,7 @@ export const WatchPage: React.FC = () => {
                         type="button"
                         onClick={togglePlay}
                         aria-label={isPlaying ? 'Pause' : 'Play'}
-                        className="p-1.5 hover:text-[#FF8747]"
+                        className="p-1.5 hover:text-[#FF7E42]"
                       >
                         {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current" />}
                       </button>
@@ -645,7 +645,7 @@ export const WatchPage: React.FC = () => {
                         type="button"
                         onClick={toggleMute}
                         aria-label={isMuted ? 'Unmute' : 'Mute'}
-                        className="p-1.5 hover:text-[#FF8747]"
+                        className="p-1.5 hover:text-[#FF7E42]"
                       >
                         {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                       </button>
@@ -653,7 +653,7 @@ export const WatchPage: React.FC = () => {
                         {formatTimecode(currentTime)} / {formatTimecode(duration)}
                       </span>
                       {duration > 0 && bufferedEnd > 0 && (
-                        <span className="hidden sm:inline font-mono text-[11px] text-[#A5A5B0] tabular-nums">
+                        <span className="hidden sm:inline font-mono text-[11px] text-[#9CA3B4] tabular-nums">
                           · {Math.min(100, Math.round((bufferedEnd / duration) * 100))}% buffered
                         </span>
                       )}
@@ -667,7 +667,7 @@ export const WatchPage: React.FC = () => {
                           setPlaybackRate(rate);
                           if (videoRef.current) videoRef.current.playbackRate = rate;
                         }}
-                        className="rounded bg-[#18181F] border border-white/15 px-2 py-1 text-xs text-white"
+                        className="rounded bg-[#13151B] border border-white/15 px-2 py-1 text-xs text-white"
                       >
                         {SPEED_OPTIONS.map((spd) => (
                           <option key={spd} value={spd}>{spd}x</option>
@@ -677,7 +677,7 @@ export const WatchPage: React.FC = () => {
                         type="button"
                         onClick={toggleFullscreen}
                         aria-label="Toggle fullscreen"
-                        className="p-1.5 hover:text-[#FF8747]"
+                        className="p-1.5 hover:text-[#FF7E42]"
                       >
                         <Maximize className="h-4 w-4" />
                       </button>
@@ -697,7 +697,7 @@ export const WatchPage: React.FC = () => {
                       />
                     )}
                     <div className="relative z-10 flex items-center gap-2.5 rounded-lg bg-black/70 px-4 py-2 text-xs font-medium text-white">
-                      <div className="h-4 w-4 rounded-full border-2 border-[#FF6B24] border-t-transparent animate-spin" />
+                      <div className="h-4 w-4 rounded-full border-2 border-[#FF5F1F] border-t-transparent animate-spin" />
                       <span>Starting player...</span>
                     </div>
                   </div>
@@ -717,16 +717,16 @@ export const WatchPage: React.FC = () => {
           </div>
 
           {matchingWatchData?.note && activeSource && (
-            <p className="rounded-xl bg-[#18181F] border border-[#FF6B24]/30 px-4 py-2.5 text-xs text-[#E5E5EC]">
+            <p className="rounded-xl bg-[#13151B] border border-[#FF5F1F]/30 px-4 py-2.5 text-xs text-[#E5E5EC]">
               {matchingWatchData.note}
             </p>
           )}
 
           {/* Player Controls Strip: Audio, Servers, View Mode, Auto-Next */}
-          <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 rounded-xl bg-[#18181F] border border-white/[0.06] p-3.5 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 rounded-xl bg-[#13151B] border border-white/[0.06] p-3.5 sm:p-4">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-xs font-medium text-[#A5A5B0]">Audio:</span>
-              <div className="flex items-center gap-1 rounded-lg bg-[#101014] p-1">
+              <span className="text-xs font-medium text-[#9CA3B4]">Audio:</span>
+              <div className="flex items-center gap-1 rounded-lg bg-[#0B0C10] p-1">
                 {(['sub', 'dub', 'hindi'] as SubOrDub[]).map((lang) => (
                   <button
                     key={lang}
@@ -734,8 +734,8 @@ export const WatchPage: React.FC = () => {
                     onClick={() => handleSelectLanguage(lang)}
                     className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                       subOrDub === lang
-                        ? 'bg-[#FF6B24] text-white'
-                        : 'text-[#A5A5B0] hover:text-white'
+                        ? 'bg-[#FF5F1F] text-white'
+                        : 'text-[#9CA3B4] hover:text-white'
                     }`}
                   >
                     {lang === 'sub' ? 'Sub' : lang === 'dub' ? 'Dub' : 'Hindi'}
@@ -746,7 +746,7 @@ export const WatchPage: React.FC = () => {
 
             {availableSources.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-[#A5A5B0]">Server:</span>
+                <span className="text-xs font-medium text-[#9CA3B4]">Server:</span>
                 {availableSources.map((src, idx) => (
                   <button
                     key={src.id}
@@ -754,8 +754,8 @@ export const WatchPage: React.FC = () => {
                     onClick={() => setSelectedServerIdx(idx)}
                     className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                       idx === selectedServerIdx
-                        ? 'bg-[#202027] text-white border border-[#FF6B24]/60'
-                        : 'bg-[#101014] text-[#A5A5B0] border border-transparent hover:text-white'
+                        ? 'bg-[#1A1D26] text-white border border-[#FF5F1F]/60'
+                        : 'bg-[#0B0C10] text-[#9CA3B4] border border-transparent hover:text-white'
                     }`}
                   >
                     {src.serverName}
@@ -770,7 +770,7 @@ export const WatchPage: React.FC = () => {
                 onClick={() => setTheaterMode((t) => !t)}
                 aria-pressed={theaterMode}
                 className={`hidden lg:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  theaterMode ? 'bg-[#202027] text-[#FF8747]' : 'bg-[#101014] text-[#A5A5B0] hover:text-white'
+                  theaterMode ? 'bg-[#1A1D26] text-[#FF7E42]' : 'bg-[#0B0C10] text-[#9CA3B4] hover:text-white'
                 }`}
               >
                 {theaterMode ? (
@@ -783,7 +783,7 @@ export const WatchPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void loadWatchSources()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#101014] px-3 py-1.5 text-xs font-medium text-[#A5A5B0] hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B0C10] px-3 py-1.5 text-xs font-medium text-[#9CA3B4] hover:text-white transition-colors"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 Retry
@@ -793,7 +793,7 @@ export const WatchPage: React.FC = () => {
                   href={resolvedIframeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#101014] px-3 py-1.5 text-xs font-medium text-[#A5A5B0] hover:text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B0C10] px-3 py-1.5 text-xs font-medium text-[#9CA3B4] hover:text-white transition-colors"
                 >
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   Open player
@@ -805,7 +805,7 @@ export const WatchPage: React.FC = () => {
                 aria-pressed={fastStart}
                 title="Start buffering and autoplay as soon as the episode opens"
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  fastStart ? 'bg-[#202027] text-[#FF8747]' : 'bg-[#101014] text-[#A5A5B0] hover:text-white'
+                  fastStart ? 'bg-[#1A1D26] text-[#FF7E42]' : 'bg-[#0B0C10] text-[#9CA3B4] hover:text-white'
                 }`}
               >
                 <Zap className="h-3.5 w-3.5" aria-hidden="true" />
@@ -816,7 +816,7 @@ export const WatchPage: React.FC = () => {
                 onClick={() => setAutoNext((a) => !a)}
                 aria-pressed={autoNext}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  autoNext ? 'bg-[#202027] text-[#FF8747]' : 'bg-[#101014] text-[#A5A5B0]'
+                  autoNext ? 'bg-[#1A1D26] text-[#FF7E42]' : 'bg-[#0B0C10] text-[#9CA3B4]'
                 }`}
               >
                 <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
@@ -825,7 +825,7 @@ export const WatchPage: React.FC = () => {
             </div>
           </div>
 
-          <p className="text-xs text-[#A5A5B0]">
+          <p className="text-xs text-[#9CA3B4]">
             {isDirectVideo
               ? 'Shortcuts: Space / K play or pause · Left / Right seek 10s · M mute · F fullscreen · T theater.'
               : 'Buffering after play? Open the player gear icon (⚙) and switch quality from 1080p to 720p or 480p for smoother playback. Press T on desktop for Theater view.'}
@@ -835,14 +835,14 @@ export const WatchPage: React.FC = () => {
         {/* Episode Picker Sidebar */}
         <aside
           aria-label="Episodes list"
-          className={`rounded-2xl bg-[#18181F] border border-white/[0.06] overflow-hidden flex flex-col ${
+          className={`rounded-2xl bg-[#13151B] border border-white/[0.06] overflow-hidden flex flex-col ${
             theaterMode ? 'max-h-[420px]' : 'max-h-[580px]'
           }`}
         >
           <div className="px-4 py-3 border-b border-white/[0.06] space-y-2.5">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-sm font-bold text-white">Episodes</h2>
-              <span className="text-xs text-[#A5A5B0] tabular-nums">
+              <span className="text-xs text-[#9CA3B4] tabular-nums">
                 {allEpisodes.length} total
               </span>
             </div>
@@ -858,7 +858,7 @@ export const WatchPage: React.FC = () => {
                   onChange={(e) => setEpisodeFilter(e.target.value)}
                   placeholder="Filter episode number or title..."
                   aria-label="Filter episodes"
-                  className="w-full h-9 rounded-lg bg-[#101014] border border-white/10 pl-8 pr-3 text-xs text-white placeholder:text-[#7D7D8C] focus:border-[#FF6B24] focus:outline-none"
+                  className="w-full h-9 rounded-lg bg-[#0B0C10] border border-white/10 pl-8 pr-3 text-xs text-white placeholder:text-[#7D7D8C] focus:border-[#FF5F1F] focus:outline-none"
                 />
               </div>
             )}
@@ -885,13 +885,13 @@ export const WatchPage: React.FC = () => {
                   }
                   className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors min-h-[44px] ${
                     active
-                      ? 'bg-[#FF6B24] text-white'
-                      : 'text-[#D0D0D8] hover:bg-[#202027]'
+                      ? 'bg-[#FF5F1F] text-white'
+                      : 'text-[#D0D0D8] hover:bg-[#1A1D26]'
                   }`}
                 >
                   <span
                     className={`font-mono text-xs tabular-nums shrink-0 ${
-                      active ? 'text-white font-semibold' : 'text-[#A5A5B0]'
+                      active ? 'text-white font-semibold' : 'text-[#9CA3B4]'
                     }`}
                   >
                     {String(item.number).padStart(2, '0')}
@@ -905,13 +905,13 @@ export const WatchPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setVisibleEpLimit((n) => n + 100)}
-                className="w-full mt-1 rounded-lg bg-[#202027] py-2.5 text-xs font-medium text-[#A5A5B0] hover:text-white transition-colors"
+                className="w-full mt-1 rounded-lg bg-[#1A1D26] py-2.5 text-xs font-medium text-[#9CA3B4] hover:text-white transition-colors"
               >
                 Show more episodes ({filteredEpisodes.length - Math.max(visibleEpLimit, episodeNumber)} left)
               </button>
             )}
             {filteredEpisodes.length === 0 && (
-              <p className="px-3 py-6 text-center text-xs text-[#A5A5B0]">No matching episodes.</p>
+              <p className="px-3 py-6 text-center text-xs text-[#9CA3B4]">No matching episodes.</p>
             )}
           </div>
         </aside>

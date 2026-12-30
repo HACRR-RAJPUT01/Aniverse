@@ -49,7 +49,7 @@ export const LibraryPage: React.FC = () => {
     <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 pt-6 pb-12 space-y-6">
       <div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">My Library</h1>
-        <p className="mt-1 text-sm text-[#A5A5B0]">
+        <p className="mt-1 text-sm text-[#9CA3B4]">
           Synced across devices · {library.length} saved titles · {history.length} watched episodes
         </p>
       </div>
@@ -66,8 +66,8 @@ export const LibraryPage: React.FC = () => {
               onClick={() => handleTabChange(tab.id)}
               className={`whitespace-nowrap shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition-colors min-h-[40px] tabular-nums ${
                 active
-                  ? 'bg-[#FF6B24] text-white'
-                  : 'bg-[#18181F] text-[#A5A5B0] hover:bg-[#202027] hover:text-white'
+                  ? 'bg-[#FF5F1F] text-white'
+                  : 'bg-[#13151B] text-[#9CA3B4] hover:bg-[#1A1D26] hover:text-white'
               }`}
             >
               {tab.label} ({count})
@@ -79,12 +79,12 @@ export const LibraryPage: React.FC = () => {
       {/* History Tab Content */}
       {activeTab === 'history' ? (
         history.length === 0 ? (
-          <div className="rounded-2xl bg-[#18181F] p-12 text-center">
+          <div className="rounded-2xl bg-[#13151B] p-12 text-center">
             <h2 className="font-display text-lg font-semibold">No watch history yet</h2>
-            <p className="mt-1 text-sm text-[#A5A5B0]">Start watching any anime to pick up where you left off.</p>
+            <p className="mt-1 text-sm text-[#9CA3B4]">Start watching any anime to pick up where you left off.</p>
             <Link
               to="/explore"
-              className="mt-5 inline-flex rounded-lg bg-[#FF6B24] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF8747]"
+              className="mt-5 inline-flex rounded-lg bg-[#FF5F1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF7E42]"
             >
               Explore Anime
             </Link>
@@ -97,9 +97,9 @@ export const LibraryPage: React.FC = () => {
                 <Link
                   key={`${entry.animeExternalId}-${entry.episodeNumber}`}
                   to={`/watch/${encodeURIComponent(entry.animeExternalId)}/${entry.episodeNumber}`}
-                  className="group flex items-center gap-3.5 rounded-xl bg-[#18181F] p-3 hover:bg-[#202027] transition-colors"
+                  className="group flex items-center gap-3.5 rounded-xl bg-[#13151B] p-3 hover:bg-[#1A1D26] transition-colors"
                 >
-                  <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-[#202027]">
+                  <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-[#1A1D26]">
                     <SafeImage
                       src={entry.posterUrl}
                       alt={entry.title}
@@ -107,30 +107,30 @@ export const LibraryPage: React.FC = () => {
                       className="h-full w-full object-cover"
                     />
                     <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20">
-                      <div className="h-full bg-[#FF6B24]" style={{width: `${Math.max(5, pct)}%`}} />
+                      <div className="h-full bg-[#FF5F1F]" style={{width: `${Math.max(5, pct)}%`}} />
                     </div>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-sm font-semibold text-white group-hover:text-[#FF8747]">
+                    <h3 className="truncate text-sm font-semibold text-white group-hover:text-[#FF7E42]">
                       {entry.title}
                     </h3>
-                    <p className="mt-1 text-xs text-[#A5A5B0] tabular-nums">
+                    <p className="mt-1 text-xs text-[#9CA3B4] tabular-nums">
                       Ep {entry.episodeNumber} · {pct}% · {entry.subOrDub.toUpperCase()}
                     </p>
                   </div>
-                  <Play className="h-4 w-4 text-[#FF6B24] shrink-0" aria-hidden="true" />
+                  <Play className="h-4 w-4 text-[#FF5F1F] shrink-0" aria-hidden="true" />
                 </Link>
               );
             })}
           </div>
         )
       ) : activeItems.length === 0 ? (
-        <div className="rounded-2xl bg-[#18181F] p-12 text-center">
+        <div className="rounded-2xl bg-[#13151B] p-12 text-center">
           <h2 className="font-display text-lg font-semibold">Nothing in {TABS.find((t) => t.id === activeTab)?.label}</h2>
-          <p className="mt-1 text-sm text-[#A5A5B0]">Add anime from any title page to keep your library organized.</p>
+          <p className="mt-1 text-sm text-[#9CA3B4]">Add anime from any title page to keep your library organized.</p>
           <Link
             to="/explore"
-            className="mt-5 inline-flex rounded-lg bg-[#FF6B24] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF8747]"
+            className="mt-5 inline-flex rounded-lg bg-[#FF5F1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF7E42]"
           >
             Discover Anime
           </Link>
@@ -140,11 +140,11 @@ export const LibraryPage: React.FC = () => {
           {activeItems.map((item) => (
             <div
               key={item.animeExternalId}
-              className="flex gap-3.5 rounded-xl bg-[#18181F] p-3 border border-white/[0.05]"
+              className="flex gap-3.5 rounded-xl bg-[#13151B] p-3 border border-white/[0.05]"
             >
               <Link
                 to={`/anime/${encodeURIComponent(item.animeExternalId)}`}
-                className="h-28 w-20 shrink-0 overflow-hidden rounded-lg bg-[#202027]"
+                className="h-28 w-20 shrink-0 overflow-hidden rounded-lg bg-[#1A1D26]"
               >
                 <SafeImage
                   src={item.posterUrl}
@@ -157,11 +157,11 @@ export const LibraryPage: React.FC = () => {
                 <div>
                   <Link
                     to={`/anime/${encodeURIComponent(item.animeExternalId)}`}
-                    className="block truncate text-sm font-semibold text-white hover:text-[#FF8747]"
+                    className="block truncate text-sm font-semibold text-white hover:text-[#FF7E42]"
                   >
                     {item.title}
                   </Link>
-                  <p className="mt-1 text-xs text-[#A5A5B0] tabular-nums">
+                  <p className="mt-1 text-xs text-[#9CA3B4] tabular-nums">
                     {item.year ?? '—'} · {item.mediaType === 'movie' ? 'Movie' : `${item.episodesTotal ?? '?'} ep`}
                   </p>
                 </div>
@@ -182,7 +182,7 @@ export const LibraryPage: React.FC = () => {
                         score: item.score,
                       })
                     }
-                    className="flex-1 min-w-0 h-9 rounded-lg bg-[#202027] border border-white/10 px-2 text-xs text-white focus:border-[#FF6B24] focus:outline-none"
+                    className="flex-1 min-w-0 h-9 rounded-lg bg-[#1A1D26] border border-white/10 px-2 text-xs text-white focus:border-[#FF5F1F] focus:outline-none"
                   >
                     <option value="watchlist">Watchlist</option>
                     <option value="watching">Watching</option>
@@ -208,17 +208,17 @@ export const LibraryPage: React.FC = () => {
                     }
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
                       item.isFavourite
-                        ? 'border-[#FF6B24] text-[#FF6B24] bg-[#FF6B24]/10'
-                        : 'border-white/10 text-[#A5A5B0] hover:text-white'
+                        ? 'border-[#FF5F1F] text-[#FF5F1F] bg-[#FF5F1F]/10'
+                        : 'border-white/10 text-[#9CA3B4] hover:text-white'
                     }`}
                   >
-                    <Heart className={`h-4 w-4 ${item.isFavourite ? 'fill-[#FF6B24]' : ''}`} />
+                    <Heart className={`h-4 w-4 ${item.isFavourite ? 'fill-[#FF5F1F]' : ''}`} />
                   </button>
                   <button
                     type="button"
                     aria-label={`Remove ${item.title} from library`}
                     onClick={() => void removeLibraryItem(item.animeExternalId)}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-[#A5A5B0] hover:text-red-400 hover:border-red-400/40"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-[#9CA3B4] hover:text-red-400 hover:border-red-400/40"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

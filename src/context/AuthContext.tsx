@@ -199,6 +199,13 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({children}) 
       setAuthError(null);
       try {
         await signUpWithEmail(name, email, password);
+        const trimmedName = name.trim();
+        if (trimmedName.length >= 2 && trimmedName.length <= 40) {
+          await apiFetch('/api/me', {
+            method: 'PATCH',
+            body: JSON.stringify({username: trimmedName}),
+          }).catch(() => undefined);
+        }
         await refreshAccount();
         showToast('Account created! Verification email sent.', 'success');
         return true;
@@ -308,6 +315,7 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({children}) 
               (h) =>
                 !(
                   h.animeExternalId === data.item.animeExternalId &&
+                  (h.seasonNumber ?? 1) === (data.item.seasonNumber ?? 1) &&
                   h.episodeNumber === data.item.episodeNumber
                 ),
             );
