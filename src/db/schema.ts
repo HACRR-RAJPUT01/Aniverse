@@ -19,7 +19,7 @@ export const users = pgTable(
     username: text('username').notNull(),
     avatarUrl: text('avatar_url'),
     isSuspended: boolean('is_suspended').notNull().default(false),
-    emailVerified: boolean('email_verified').notNull().default(true),
+    emailVerified: boolean('email_verified').notNull().default(false),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },

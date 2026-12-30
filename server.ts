@@ -45,6 +45,13 @@ import {
   upsertAnimeSummariesToVault,
 } from './server/vault.ts';
 import {sanitizeHttpUrl, slugify, synthesizeEpisodes} from './src/utils/catalog.ts';
+import {
+  adminAnimeCreateSchema,
+  adminAnimeUpdateSchema,
+  buildCspDirectives,
+  checkAdminUserUpdate,
+  stripUndefinedFields,
+} from './src/utils/security.ts';
 import type {AnimeDetail, AnimeSummary, SubOrDub} from './src/types/aniverse.ts';
 
 const PORT = Number(process.env['PORT'] ?? 3000);
@@ -54,13 +61,15 @@ async function bootstrap() {
   const app = express();
   app.set('trust proxy', 1);
 
-  // Security headers tuned for Vite preview iframe + anime media streaming
+  const allowPreviewIframe = process.env['ALLOW_PREVIEW_IFRAME'] === 'true';
   app.use(
     helmet({
-      contentSecurityPolicy: false,
+      contentSecurityPolicy: {
+        directives: buildCspDirectives({isProduction, allowPreviewIframe}),
+      },
       crossOriginEmbedderPolicy: false,
       crossOriginResourcePolicy: {policy: 'cross-origin'},
-      frameguard: false,
+      frameguard: isProduction && !allowPreviewIframe ? {action: 'sameorigin'} : false,
     }),
   );
 
@@ -224,7 +233,7 @@ async function bootstrap() {
       }
 
       const escapedPattern = `%${escapeLikePattern(q.toLowerCase())}%`;
-      const [remoteResults, localRows] = await Promise.all([
+      const [remoteResults, localRows, unpublishedRows] = await Promise.all([
         isAnayaConfigured() ? fetchAnayaSearch(q, type).catch(() => []) : Promise.resolve([]),
         db
           .select()
@@ -232,13 +241,20 @@ async function bootstrap() {
           .where(and(eq(anime.isPublished, true), sql`LOWER(${anime.title}) LIKE ${escapedPattern} ESCAPE '\\'`))
           .limit(10)
           .catch(() => []),
+        db
+          .select({externalId: anime.externalId})
+          .from(anime)
+          .where(eq(anime.isPublished, false))
+          .catch(() => []),
       ]);
 
-      // Deduplicate by ID, preferring live remote metadata (with full genres/scores) over Vault fallback
+      const hiddenIds = new Set(unpublishedRows.map((r) => r.externalId));
+
+      // Deduplicate by ID, hide unpublished titles, and prefer live remote metadata over Vault fallback
       const seen = new Set<string>();
       const merged: AnimeSummary[] = [];
       for (const item of [...remoteResults, ...localRows.map(mapDbAnime)]) {
-        if (!item.id || seen.has(item.id)) continue;
+        if (!item.id || seen.has(item.id) || hiddenIds.has(item.id)) continue;
         if (type === 'anime' && item.sourceKind === 'cinema') continue;
         if (type === 'cinema' && item.sourceKind !== 'cinema') continue;
         seen.add(item.id);
@@ -259,10 +275,13 @@ async function bootstrap() {
         return;
       }
 
-      // Check local PostgreSQL catalog first for custom entries
+      // Check local PostgreSQL catalog first for custom entries and unpublished suppression
       let detail: AnimeDetail | null = null;
       if (id.startsWith('custom:')) {
-        const [row] = await db.select().from(anime).where(eq(anime.externalId, id));
+        const [row] = await db
+          .select()
+          .from(anime)
+          .where(and(eq(anime.externalId, id), eq(anime.isPublished, true)));
         if (!row) {
           res.status(404).json({error: 'Anime not found.'});
           return;
@@ -270,7 +289,7 @@ async function bootstrap() {
         const epRows = await db
           .select()
           .from(episodes)
-          .where(eq(episodes.animeId, row.id))
+          .where(and(eq(episodes.animeId, row.id), eq(episodes.isAvailable, true)))
           .orderBy(episodes.episodeNumber);
 
         detail = {
@@ -297,8 +316,29 @@ async function bootstrap() {
               : synthesizeEpisodes(row.episodesCount, row.durationMinutes, row.bannerUrl ?? row.posterUrl, row.mediaType === 'movie' ? 'movie' : 'series'),
         };
       } else {
+        const [dbMeta] = await db
+          .select({id: anime.id, isPublished: anime.isPublished})
+          .from(anime)
+          .where(eq(anime.externalId, id))
+          .catch(() => []);
+        if (dbMeta && !dbMeta.isPublished) {
+          res.status(404).json({error: 'Anime not found.'});
+          return;
+        }
         try {
           detail = await fetchAnayaDetail(id);
+          // Filter out any episodes marked unavailable in DB
+          if (dbMeta) {
+            const unavailableRows = await db
+              .select({episodeNumber: episodes.episodeNumber})
+              .from(episodes)
+              .where(and(eq(episodes.animeId, dbMeta.id), eq(episodes.isAvailable, false)))
+              .catch(() => []);
+            if (unavailableRows.length > 0) {
+              const hiddenEps = new Set(unavailableRows.map((u) => u.episodeNumber));
+              detail = {...detail, episodes: detail.episodes.filter((e) => !hiddenEps.has(e.number))};
+            }
+          }
           // Persist full metadata + episodes into PostgreSQL Vault asynchronously
           void upsertAnimeDetailToVault(detail).catch(() => undefined);
         } catch {
@@ -350,9 +390,12 @@ async function bootstrap() {
       const langRaw = String(req.query['subOrDub'] ?? 'sub').toLowerCase();
       const subOrDub: SubOrDub = langRaw === 'dub' ? 'dub' : langRaw === 'hindi' ? 'hindi' : 'sub';
 
-      // Custom DB anime direct stream check
+      // Custom DB anime direct stream check (published anime & available episode only)
       if (id.startsWith('custom:')) {
-        const [row] = await db.select().from(anime).where(eq(anime.externalId, id));
+        const [row] = await db
+          .select()
+          .from(anime)
+          .where(and(eq(anime.externalId, id), eq(anime.isPublished, true)));
         if (!row) {
           res.status(404).json({error: 'Anime not found.'});
           return;
@@ -360,8 +403,18 @@ async function bootstrap() {
         const [ep] = await db
           .select()
           .from(episodes)
-          .where(and(eq(episodes.animeId, row.id), eq(episodes.episodeNumber, episodeNum)));
-        const directUrl = sanitizeHttpUrl(ep?.streamUrl);
+          .where(
+            and(
+              eq(episodes.animeId, row.id),
+              eq(episodes.episodeNumber, episodeNum),
+              eq(episodes.isAvailable, true),
+            ),
+          );
+        if (!ep) {
+          res.status(404).json({error: 'Episode not available.'});
+          return;
+        }
+        const directUrl = sanitizeHttpUrl(ep.streamUrl);
         res.json({
           animeId: id,
           episode: episodeNum,
@@ -376,6 +429,28 @@ async function bootstrap() {
           note: directUrl ? undefined : 'No authorised stream URL is attached to this episode yet.',
         });
         return;
+      }
+
+      // Block watch access if this title is unpublished or this episode is marked unavailable in DB
+      const [dbAnime] = await db
+        .select({id: anime.id, isPublished: anime.isPublished})
+        .from(anime)
+        .where(eq(anime.externalId, id))
+        .catch(() => []);
+      if (dbAnime && !dbAnime.isPublished) {
+        res.status(404).json({error: 'Anime not found.'});
+        return;
+      }
+      if (dbAnime) {
+        const [dbEp] = await db
+          .select({isAvailable: episodes.isAvailable})
+          .from(episodes)
+          .where(and(eq(episodes.animeId, dbAnime.id), eq(episodes.episodeNumber, episodeNum)))
+          .catch(() => []);
+        if (dbEp && !dbEp.isAvailable) {
+          res.status(404).json({error: 'Episode is currently unavailable.'});
+          return;
+        }
       }
 
       // Check stored direct authorised stream URL in PostgreSQL Vault first (plays even if API is down)
@@ -979,31 +1054,9 @@ async function bootstrap() {
     }
   });
 
-  const adminAnimeSchema = z.object({
-    title: z.string().min(1).max(200),
-    altTitle: z.string().max(200).nullable().optional(),
-    synopsis: z.string().max(3000).default(''),
-    posterUrl: z.string().max(1000).nullable().optional(),
-    bannerUrl: z.string().max(1000).nullable().optional(),
-    studio: z.string().max(120).default(''),
-    releaseYear: z.number().int().min(1950).max(2100).nullable().optional(),
-    contentRating: z.string().max(20).default('TV-14'),
-    mediaType: z.enum(['series', 'movie']).default('series'),
-    format: z.string().max(20).default('TV'),
-    status: z.string().max(30).default('RELEASING'),
-    episodesCount: z.number().int().min(0).max(5000).default(12),
-    durationMinutes: z.number().int().min(1).max(600).default(24),
-    score: z.number().min(0).max(10).default(8.0),
-    languages: z.string().max(200).default('Japanese, English'),
-    subtitlesAvailable: z.string().max(200).default('English'),
-    isFeatured: z.boolean().default(false),
-    isPublished: z.boolean().default(true),
-    isFreeTier: z.boolean().default(true),
-  });
-
   app.post('/api/admin/anime', requireAuth, requireAdmin, async (req: AuthRequest, res: Response) => {
     try {
-      const parsed = adminAnimeSchema.safeParse(req.body);
+      const parsed = adminAnimeCreateSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({error: 'Invalid anime data.'});
         return;
@@ -1053,22 +1106,31 @@ async function bootstrap() {
         res.status(400).json({error: 'Invalid anime ID.'});
         return;
       }
-      const parsed = adminAnimeSchema.partial().safeParse(req.body);
+      // Separate schema without .default() prevents Zod 4 from overwriting omitted fields
+      const parsed = adminAnimeUpdateSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({error: 'Invalid update data.'});
         return;
       }
-      const d = parsed.data;
+      const updates = stripUndefinedFields({
+        ...parsed.data,
+        ...(parsed.data.posterUrl !== undefined ? {posterUrl: sanitizeHttpUrl(parsed.data.posterUrl)} : {}),
+        ...(parsed.data.bannerUrl !== undefined ? {bannerUrl: sanitizeHttpUrl(parsed.data.bannerUrl)} : {}),
+        updatedAt: new Date(),
+      });
+      if (Object.keys(updates).length <= 1) {
+        res.status(400).json({error: 'No fields provided to update.'});
+        return;
+      }
       const [updated] = await db
         .update(anime)
-        .set({
-          ...d,
-          posterUrl: d.posterUrl !== undefined ? sanitizeHttpUrl(d.posterUrl) : undefined,
-          bannerUrl: d.bannerUrl !== undefined ? sanitizeHttpUrl(d.bannerUrl) : undefined,
-          updatedAt: new Date(),
-        })
+        .set(updates)
         .where(eq(anime.id, id))
         .returning();
+      if (!updated) {
+        res.status(404).json({error: 'Anime not found.'});
+        return;
+      }
       res.json({item: updated});
     } catch (error) {
       console.error('Admin update anime error:', error);
@@ -1182,10 +1244,30 @@ async function bootstrap() {
         res.status(400).json({error: 'Invalid user update.'});
         return;
       }
-      if (id === req.authUser!.id && parsed.data.isSuspended === true) {
-        res.status(400).json({error: 'You cannot suspend your own account.'});
+
+      const [targetUser] = await db
+        .select({id: users.id, role: adminRoles.role})
+        .from(users)
+        .leftJoin(adminRoles, eq(users.id, adminRoles.userId))
+        .where(eq(users.id, id));
+      if (!targetUser) {
+        res.status(404).json({error: 'User not found.'});
         return;
       }
+
+      const check = checkAdminUserUpdate({
+        actorId: req.authUser!.id,
+        actorRole: req.authUser!.role,
+        targetId: targetUser.id,
+        targetRole: targetUser.role ?? 'user',
+        nextRole: parsed.data.role,
+        nextSuspended: parsed.data.isSuspended,
+      });
+      if (!check.allowed) {
+        res.status(check.status).json({error: check.error});
+        return;
+      }
+
       if (typeof parsed.data.isSuspended === 'boolean') {
         await db.update(users).set({isSuspended: parsed.data.isSuspended, updatedAt: new Date()}).where(eq(users.id, id));
       }

@@ -1,8 +1,9 @@
-import React, {Suspense, lazy} from 'react';
+import React, {Suspense, lazy, useState} from 'react';
 import {BrowserRouter, Navigate, Route, Routes} from 'react-router-dom';
 import {MotionConfig} from 'framer-motion';
 import {AuthProvider} from './context/AuthContext';
 import {Layout} from './components/Layout';
+import {SplashLoader} from './components/SplashLoader';
 import {HomePage} from './pages/HomePage';
 
 const ExplorePage = lazy(() => import('./pages/ExplorePage').then((m) => ({default: m.ExplorePage})));
@@ -21,10 +22,13 @@ const PageLoader: React.FC = () => (
 );
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
+
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
         <AuthProvider>
+          {showSplash && <SplashLoader onComplete={() => setShowSplash(false)} />}
           <Layout>
             <Suspense fallback={<PageLoader />}>
               <Routes>

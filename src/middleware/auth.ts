@@ -1,9 +1,22 @@
 import type {NextFunction, Request, Response} from 'express';
 import type {DecodedIdToken} from 'firebase-admin/auth';
-import {eq} from 'drizzle-orm';
+import {eq, sql} from 'drizzle-orm';
 import {adminAuth} from '../lib/firebase-admin.ts';
 import {db} from '../db/index.ts';
 import {adminRoles, profiles, users} from '../db/schema.ts';
+import {
+  canRelinkRecreatedAccount,
+  isDatabaseConnectionError,
+  shouldBootstrapAdmin,
+} from '../utils/security.ts';
+
+export class AuthEmailConflictError extends Error {
+  public readonly status = 409;
+  constructor(message = 'An account with this email already exists. Please verify your email address before signing in.') {
+    super(message);
+    this.name = 'AuthEmailConflictError';
+  }
+}
 
 export interface AuthUserContext {
   id: number;
@@ -13,6 +26,7 @@ export interface AuthUserContext {
   avatarUrl: string | null;
   role: string;
   isSuspended: boolean;
+  emailVerified: boolean;
 }
 
 export interface AuthRequest extends Request {
@@ -34,25 +48,71 @@ export async function syncFirebaseUser(decoded: DecodedIdToken): Promise<AuthUse
   const email = (decoded.email ?? `${decoded.uid}@users.aniverse.local`).toLowerCase();
   const displayName = decoded.name?.trim() || email.split('@')[0] || 'Anime Fan';
   const avatarUrl = decoded.picture ?? null;
+  const emailVerified = decoded.email_verified === true;
 
-  const [userRow] = await db
-    .insert(users)
-    .values({
-      uid: decoded.uid,
-      email,
-      username: displayName,
-      avatarUrl,
-      emailVerified: Boolean(decoded.email_verified ?? true),
-    })
-    .onConflictDoUpdate({
-      target: users.uid,
-      set: {
+  // 1. Check if this exact Firebase uid already exists
+  const [byUid] = await db.select().from(users).where(eq(users.uid, decoded.uid));
+  let userRow = byUid;
+
+  if (userRow) {
+    const [updated] = await db
+      .update(users)
+      .set({
         email,
         avatarUrl,
+        emailVerified,
         updatedAt: new Date(),
-      },
-    })
-    .returning();
+      })
+      .where(eq(users.id, userRow.id))
+      .returning();
+    if (updated) userRow = updated;
+  } else {
+    // 2. Check for recreated Firebase account (same email, new uid)
+    const [byEmail] = await db
+      .select()
+      .from(users)
+      .where(sql`LOWER(${users.email}) = ${email}`);
+
+    if (byEmail) {
+      if (!canRelinkRecreatedAccount(emailVerified)) {
+        throw new AuthEmailConflictError();
+      }
+      const [relinked] = await db
+        .update(users)
+        .set({
+          uid: decoded.uid,
+          email,
+          avatarUrl,
+          emailVerified: true,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, byEmail.id))
+        .returning();
+      if (relinked) userRow = relinked;
+    } else {
+      // 3. Brand new user
+      const [inserted] = await db
+        .insert(users)
+        .values({
+          uid: decoded.uid,
+          email,
+          username: displayName,
+          avatarUrl,
+          emailVerified,
+        })
+        .onConflictDoUpdate({
+          target: users.uid,
+          set: {
+            email,
+            avatarUrl,
+            emailVerified,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+      userRow = inserted;
+    }
+  }
 
   // Ensure profile exists
   await db
@@ -60,9 +120,9 @@ export async function syncFirebaseUser(decoded: DecodedIdToken): Promise<AuthUse
     .values({userId: userRow.id})
     .onConflictDoNothing({target: profiles.userId});
 
-  // Check role and bootstrap admin if email matches ADMIN_EMAILS
+  // Grant ADMIN_EMAILS bootstrap role ONLY when Firebase confirms email_verified === true
   const configuredAdmins = getConfiguredAdminEmails();
-  const shouldBeAdmin = configuredAdmins.has(email);
+  const shouldBeAdmin = shouldBootstrapAdmin(email, emailVerified, configuredAdmins);
 
   const existingRoles = await db
     .select()
@@ -89,6 +149,7 @@ export async function syncFirebaseUser(decoded: DecodedIdToken): Promise<AuthUse
     avatarUrl: userRow.avatarUrl,
     role,
     isSuspended: userRow.isSuspended,
+    emailVerified: userRow.emailVerified,
   };
 }
 
@@ -105,8 +166,18 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
     return;
   }
 
+  // Step 1: Verify Firebase token — only token verification failures return 401
+  let decoded: DecodedIdToken;
   try {
-    const decoded = await adminAuth.verifyIdToken(token);
+    decoded = await adminAuth.verifyIdToken(token);
+  } catch (error) {
+    console.error('Auth token verification error:', error);
+    res.status(401).json({error: 'Session expired or invalid. Please sign in again.'});
+    return;
+  }
+
+  // Step 2: Sync user in PostgreSQL — DB/service failures return 503/500, conflicts return 409
+  try {
     req.firebaseUser = decoded;
     const synced = await syncFirebaseUser(decoded);
     if (synced.isSuspended) {
@@ -116,8 +187,16 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
     req.authUser = synced;
     next();
   } catch (error) {
-    console.error('Auth verification error:', error);
-    res.status(401).json({error: 'Session expired or invalid. Please sign in again.'});
+    if (error instanceof AuthEmailConflictError) {
+      res.status(409).json({error: error.message});
+      return;
+    }
+    console.error('Auth user sync error:', error);
+    if (isDatabaseConnectionError(error)) {
+      res.status(503).json({error: 'Database temporarily unavailable. Please try again shortly.'});
+      return;
+    }
+    res.status(500).json({error: 'Unable to load account right now. Please try again.'});
   }
 }
 
@@ -137,7 +216,7 @@ export async function optionalAuth(req: AuthRequest, _res: Response, next: NextF
     req.firebaseUser = decoded;
     req.authUser = await syncFirebaseUser(decoded);
   } catch {
-    // Proceed anonymously on invalid optional token
+    // Proceed anonymously on invalid optional token or transient sync error
   }
   next();
 }
@@ -153,3 +232,4 @@ export function requireAdmin(req: AuthRequest, res: Response, next: NextFunction
   }
   next();
 }
+

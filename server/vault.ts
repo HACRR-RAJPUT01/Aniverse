@@ -327,14 +327,17 @@ export async function getVaultBrowse(params: {
 }
 
 export async function getVaultDetail(externalId: string): Promise<AnimeDetail | null> {
-  const [row] = await db.select().from(anime).where(eq(anime.externalId, externalId));
+  const [row] = await db
+    .select()
+    .from(anime)
+    .where(and(eq(anime.externalId, externalId), eq(anime.isPublished, true)));
   if (!row) return null;
 
   const [epRows, gMap] = await Promise.all([
     db
       .select()
       .from(episodes)
-      .where(eq(episodes.animeId, row.id))
+      .where(and(eq(episodes.animeId, row.id), eq(episodes.isAvailable, true)))
       .orderBy(episodes.episodeNumber),
     getGenresMap([row.id]),
   ]);
@@ -383,12 +386,21 @@ export async function findVaultEpisodeStream(
   externalId: string,
   episodeNumber: number,
 ): Promise<string | null> {
-  const [row] = await db.select({id: anime.id}).from(anime).where(eq(anime.externalId, externalId));
+  const [row] = await db
+    .select({id: anime.id})
+    .from(anime)
+    .where(and(eq(anime.externalId, externalId), eq(anime.isPublished, true)));
   if (!row) return null;
   const [ep] = await db
     .select({streamUrl: episodes.streamUrl})
     .from(episodes)
-    .where(and(eq(episodes.animeId, row.id), eq(episodes.episodeNumber, episodeNumber)));
+    .where(
+      and(
+        eq(episodes.animeId, row.id),
+        eq(episodes.episodeNumber, episodeNumber),
+        eq(episodes.isAvailable, true),
+      ),
+    );
   return sanitizeHttpUrl(ep?.streamUrl ?? null);
 }
 
