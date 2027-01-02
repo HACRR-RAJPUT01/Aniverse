@@ -1,0 +1,402 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===== Helper Functions =====
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.matches('^[a-zA-Z0-9_-]{1,128}$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'vipin3031988@gmail.com'
+          && request.auth.token.email_verified == true)
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isOptionalUrl(val) {
+      return val == null
+        || (val is string && val.size() <= 1000 && val.matches('^https?://.+'));
+    }
+
+    function isOptionalIntRange(val, minV, maxV) {
+      return val == null || (val is int && val >= minV && val <= maxV);
+    }
+
+    function isOptionalNumRange(val, minV, maxV) {
+      return val == null || ((val is int || val is float) && val >= minV && val <= maxV);
+    }
+
+    function isValidLang(val) {
+      return val in ['sub', 'dub', 'hindi'];
+    }
+
+    function isValidQuality(val) {
+      return val in ['auto', '1080p', '720p', '480p'];
+    }
+
+    function isValidDownloadQuality(val) {
+      return val in ['480p', '720p', '1080p'];
+    }
+
+    function isValidMediaType(val) {
+      return val in ['series', 'movie'];
+    }
+
+    function isValidLibraryStatus(val) {
+      return val in ['watchlist', 'watching', 'completed', 'plan_to_watch', 'favourite'];
+    }
+
+    function isValidDownloadStatus(val) {
+      return val in ['queued', 'downloading', 'completed', 'restricted'];
+    }
+
+    function isValidNotificationCategory(val) {
+      return val in ['episode', 'followed', 'announcement', 'account'];
+    }
+
+    // ===== Entity Validators =====
+    function isValidUserAccountCreate(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'username', 'bio', 'preferredLanguage',
+          'preferredQuality', 'autoplayNext', 'notifyNewEpisodes',
+          'notifyFollowedUpdates', 'notifyAnnouncements', 'notifyAccount',
+          'isSuspended', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'username', 'avatarUrl', 'bio', 'preferredLanguage',
+          'preferredQuality', 'autoplayNext', 'notifyNewEpisodes',
+          'notifyFollowedUpdates', 'notifyAnnouncements', 'notifyAccount',
+          'isSuspended', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 60
+        && (!('avatarUrl' in data) || isOptionalUrl(data.avatarUrl))
+        && data.bio is string && data.bio.size() <= 280
+        && isValidLang(data.preferredLanguage)
+        && isValidQuality(data.preferredQuality)
+        && data.autoplayNext is bool
+        && data.notifyNewEpisodes is bool
+        && data.notifyFollowedUpdates is bool
+        && data.notifyAnnouncements is bool
+        && data.notifyAccount is bool
+        && data.isSuspended == false
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserAccountOwnerUpdate(data, oldData) {
+      return data.diff(oldData).affectedKeys().hasOnly([
+          'username', 'avatarUrl', 'bio', 'preferredLanguage',
+          'preferredQuality', 'autoplayNext', 'notifyNewEpisodes',
+          'notifyFollowedUpdates', 'notifyAnnouncements', 'notifyAccount',
+          'updatedAt'
+        ])
+        && data.uid == oldData.uid
+        && data.email == oldData.email
+        && data.isSuspended == oldData.isSuspended
+        && data.createdAt == oldData.createdAt
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 60
+        && (!('avatarUrl' in data) || isOptionalUrl(data.avatarUrl))
+        && data.bio is string && data.bio.size() <= 280
+        && isValidLang(data.preferredLanguage)
+        && isValidQuality(data.preferredQuality)
+        && data.autoplayNext is bool
+        && data.notifyNewEpisodes is bool
+        && data.notifyFollowedUpdates is bool
+        && data.notifyAnnouncements is bool
+        && data.notifyAccount is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidLibraryItem(data) {
+      return data.keys().hasAll([
+          'animeExternalId', 'title', 'mediaType', 'status', 'isFavourite', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'animeExternalId', 'title', 'posterUrl', 'mediaType', 'status',
+          'isFavourite', 'episodesTotal', 'year', 'score', 'updatedAt'
+        ])
+        && data.animeExternalId is string && data.animeExternalId.size() >= 1 && data.animeExternalId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && (!('posterUrl' in data) || isOptionalUrl(data.posterUrl))
+        && isValidMediaType(data.mediaType)
+        && isValidLibraryStatus(data.status)
+        && data.isFavourite is bool
+        && (!('episodesTotal' in data) || isOptionalIntRange(data.episodesTotal, 0, 5000))
+        && (!('year' in data) || isOptionalIntRange(data.year, 1900, 2100))
+        && (!('score' in data) || isOptionalNumRange(data.score, 0, 100))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidHistoryEntry(data) {
+      return data.keys().hasAll([
+          'animeExternalId', 'title', 'seasonNumber', 'episodeNumber',
+          'episodeTitle', 'positionSeconds', 'durationSeconds',
+          'subOrDub', 'completed', 'watchedAt'
+        ])
+        && data.keys().hasOnly([
+          'animeExternalId', 'title', 'posterUrl', 'seasonNumber', 'episodeNumber',
+          'episodeTitle', 'positionSeconds', 'durationSeconds',
+          'subOrDub', 'completed', 'watchedAt'
+        ])
+        && data.animeExternalId is string && data.animeExternalId.size() >= 1 && data.animeExternalId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && (!('posterUrl' in data) || isOptionalUrl(data.posterUrl))
+        && data.seasonNumber is int && data.seasonNumber >= 1 && data.seasonNumber <= 50
+        && data.episodeNumber is int && data.episodeNumber >= 1 && data.episodeNumber <= 5000
+        && data.episodeTitle is string && data.episodeTitle.size() >= 1 && data.episodeTitle.size() <= 200
+        && data.positionSeconds is int && data.positionSeconds >= 0 && data.positionSeconds <= 86400
+        && data.durationSeconds is int && data.durationSeconds >= 1 && data.durationSeconds <= 86400
+        && isValidLang(data.subOrDub)
+        && data.completed is bool
+        && data.watchedAt == request.time;
+    }
+
+    function isValidDownloadEntry(data) {
+      return data.keys().hasAll([
+          'animeExternalId', 'title', 'episodeNumber', 'episodeTitle',
+          'quality', 'language', 'sizeMb', 'progressPct', 'status',
+          'licensePermitted', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'animeExternalId', 'title', 'posterUrl', 'episodeNumber', 'episodeTitle',
+          'quality', 'language', 'sizeMb', 'progressPct', 'status',
+          'licensePermitted', 'createdAt'
+        ])
+        && data.animeExternalId is string && data.animeExternalId.size() >= 1 && data.animeExternalId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && (!('posterUrl' in data) || isOptionalUrl(data.posterUrl))
+        && data.episodeNumber is int && data.episodeNumber >= 1 && data.episodeNumber <= 5000
+        && data.episodeTitle is string && data.episodeTitle.size() >= 1 && data.episodeTitle.size() <= 200
+        && isValidDownloadQuality(data.quality)
+        && isValidLang(data.language)
+        && data.sizeMb is int && data.sizeMb >= 0 && data.sizeMb <= 10000
+        && data.progressPct is int && data.progressPct >= 0 && data.progressPct <= 100
+        && isValidDownloadStatus(data.status)
+        && data.licensePermitted is bool
+        && data.createdAt == request.time;
+    }
+
+    function isValidRating(data) {
+      return data.keys().hasAll(['animeExternalId', 'score', 'review', 'updatedAt'])
+        && data.keys().hasOnly(['animeExternalId', 'score', 'review', 'updatedAt'])
+        && data.animeExternalId is string && data.animeExternalId.size() >= 1 && data.animeExternalId.size() <= 128
+        && data.score is int && data.score >= 1 && data.score <= 10
+        && data.review is string && data.review.size() <= 600
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCatalogAnime(data) {
+      return data.keys().hasAll([
+          'externalId', 'slug', 'title', 'synopsis', 'mediaType',
+          'isFeatured', 'isPublished', 'isFreeTier', 'sourceProvider', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'externalId', 'slug', 'title', 'altTitle', 'synopsis', 'posterUrl',
+          'bannerUrl', 'studio', 'releaseYear', 'contentRating', 'mediaType',
+          'format', 'status', 'episodesCount', 'durationMinutes', 'score',
+          'languages', 'subtitlesAvailable', 'isFeatured', 'isPublished',
+          'isFreeTier', 'sourceProvider', 'updatedAt'
+        ])
+        && data.externalId is string && data.externalId.size() >= 1 && data.externalId.size() <= 128
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && (!('altTitle' in data) || isOptionalString(data.altTitle, 200))
+        && data.synopsis is string && data.synopsis.size() <= 5000
+        && (!('posterUrl' in data) || isOptionalUrl(data.posterUrl))
+        && (!('bannerUrl' in data) || isOptionalUrl(data.bannerUrl))
+        && (!('studio' in data) || isOptionalString(data.studio, 160))
+        && (!('releaseYear' in data) || isOptionalIntRange(data.releaseYear, 1900, 2100))
+        && (!('contentRating' in data) || isOptionalString(data.contentRating, 32))
+        && isValidMediaType(data.mediaType)
+        && (!('format' in data) || isOptionalString(data.format, 40))
+        && (!('status' in data) || isOptionalString(data.status, 40))
+        && (!('episodesCount' in data) || isOptionalIntRange(data.episodesCount, 0, 5000))
+        && (!('durationMinutes' in data) || isOptionalIntRange(data.durationMinutes, 1, 600))
+        && (!('score' in data) || isOptionalNumRange(data.score, 0, 100))
+        && (!('languages' in data) || isOptionalString(data.languages, 120))
+        && (!('subtitlesAvailable' in data) || isOptionalString(data.subtitlesAvailable, 200))
+        && data.isFeatured is bool
+        && data.isPublished is bool
+        && data.isFreeTier is bool
+        && data.sourceProvider is string && data.sourceProvider.size() >= 1 && data.sourceProvider.size() <= 60
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCatalogEpisode(data) {
+      return data.keys().hasAll([
+          'episodeNumber', 'title', 'description', 'durationSeconds', 'isAvailable', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'episodeNumber', 'title', 'description', 'streamUrl', 'durationSeconds',
+          'releaseDate', 'isAvailable', 'updatedAt'
+        ])
+        && data.episodeNumber is int && data.episodeNumber >= 1 && data.episodeNumber <= 5000
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 1000
+        && (!('streamUrl' in data) || isOptionalUrl(data.streamUrl))
+        && data.durationSeconds is int && data.durationSeconds >= 60 && data.durationSeconds <= 20000
+        && (!('releaseDate' in data) || isOptionalString(data.releaseDate, 40))
+        && data.isAvailable is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['category', 'title', 'body', 'isGlobal', 'createdAt'])
+        && data.keys().hasOnly(['category', 'title', 'body', 'targetPath', 'isGlobal', 'createdAt'])
+        && isValidNotificationCategory(data.category)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.body is string && data.body.size() >= 2 && data.body.size() <= 500
+        && (!('targetPath' in data) || isOptionalString(data.targetPath, 120))
+        && data.isGlobal is bool
+        && data.createdAt == request.time;
+    }
+
+    function isValidProvider(data) {
+      return data.keys().hasAll([
+          'name', 'slug', 'providerType', 'baseUrl', 'supportsSub',
+          'supportsDub', 'supportsHindi', 'supportsOfflineDownload',
+          'isActive', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'slug', 'providerType', 'baseUrl', 'supportsSub',
+          'supportsDub', 'supportsHindi', 'supportsOfflineDownload',
+          'isActive', 'createdAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80
+        && data.providerType is string && data.providerType.size() >= 1 && data.providerType.size() <= 40
+        && data.baseUrl is string && data.baseUrl.size() <= 300
+        && data.supportsSub is bool
+        && data.supportsDub is bool
+        && data.supportsHindi is bool
+        && data.supportsOfflineDownload is bool
+        && data.isActive is bool
+        && data.createdAt == request.time;
+    }
+
+    // ===== Collections =====
+
+    // Admin roster (never writable from clients)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // Private user accounts & subcollections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserAccountCreate(request.resource.data, userId);
+      allow update: if isValidId(userId) && (
+        (isOwner(userId) && isValidUserAccountOwnerUpdate(request.resource.data, resource.data))
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isSuspended', 'updatedAt'])
+          && request.resource.data.isSuspended is bool
+          && request.resource.data.updatedAt == request.time)
+      );
+      allow delete: if false;
+
+      match /library/{itemId} {
+        allow read: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(itemId)
+          && isOwner(userId) && isValidLibraryItem(request.resource.data);
+        allow delete: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      }
+
+      match /history/{itemId} {
+        allow read: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(itemId)
+          && isOwner(userId) && isValidHistoryEntry(request.resource.data);
+        allow delete: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      }
+
+      match /downloads/{itemId} {
+        allow read: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(itemId)
+          && isOwner(userId) && isValidDownloadEntry(request.resource.data);
+        allow delete: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      }
+
+      match /ratings/{animeKey} {
+        allow read: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(animeKey)
+          && isOwner(userId) && isValidRating(request.resource.data);
+        allow delete: if isValidId(userId) && isValidId(animeKey) && isOwner(userId);
+      }
+
+      match /notificationReads/{notifId} {
+        allow read: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(notifId)
+          && isOwner(userId)
+          && request.resource.data.keys().hasAll(['notificationId', 'readAt'])
+          && request.resource.data.keys().hasOnly(['notificationId', 'readAt'])
+          && request.resource.data.notificationId == notifId
+          && request.resource.data.readAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
+      }
+    }
+
+    // Public-read (published only), admin-write Vault catalog
+    match /catalog/{animeKey} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow create, update: if isValidId(animeKey) && isAdmin()
+        && isValidCatalogAnime(request.resource.data);
+      allow delete: if isValidId(animeKey) && isAdmin();
+
+      match /episodes/{epKey} {
+        allow read: if resource.data.isAvailable == true || isAdmin();
+        allow create, update: if isValidId(animeKey) && isValidId(epKey)
+          && isAdmin() && isValidCatalogEpisode(request.resource.data);
+        allow delete: if isValidId(animeKey) && isValidId(epKey) && isAdmin();
+      }
+    }
+
+    // Public-read, admin-write announcements
+    match /announcements/{annId} {
+      allow read: if resource.data.isGlobal == true || isAdmin();
+      allow create, update: if isValidId(annId) && isAdmin()
+        && isValidAnnouncement(request.resource.data);
+      allow delete: if isValidId(annId) && isAdmin();
+    }
+
+    // Admin-only streaming providers config
+    match /providers/{providerId} {
+      allow read: if isAdmin();
+      allow create: if isValidId(providerId) && isAdmin()
+        && isValidProvider(request.resource.data);
+      allow update: if isValidId(providerId) && isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'isActive', 'supportsSub', 'supportsDub', 'supportsHindi', 'supportsOfflineDownload'
+        ])
+        && request.resource.data.isActive is bool
+        && request.resource.data.supportsSub is bool
+        && request.resource.data.supportsDub is bool
+        && request.resource.data.supportsHindi is bool
+        && request.resource.data.supportsOfflineDownload is bool;
+      allow delete: if isValidId(providerId) && isAdmin();
+    }
+
+    // Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

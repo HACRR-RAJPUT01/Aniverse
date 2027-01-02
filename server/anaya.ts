@@ -456,7 +456,7 @@ export async function fetchAnayaWatch(
       offlinePermitted: false,
       note:
         sources.length === 0
-          ? 'The MovieBox direct-stream server in the ANAYA API is currently offline upstream (no streams returned). Please try an anime series from Home or Explore.'
+          ? 'Direct streaming is temporarily unavailable for this title. Please try an anime series from Home or Explore.'
           : undefined,
     };
   }
@@ -483,6 +483,35 @@ export async function fetchAnayaWatch(
         subOrDub: String(s['subOrDub'] ?? subOrDub),
         sandboxMode: typeof s['sandboxMode'] === 'string' ? s['sandboxMode'] : undefined,
       });
+    }
+  }
+
+  // Keep X-Frame-Options: DENY hosts (e.g. vidfast.vc) available for new-tab playback
+  // without making them the default embedded server.
+  if (sources.length > 1) {
+    const embeddable: WatchSource[] = [];
+    const newTabOnly: WatchSource[] = [];
+    for (const s of sources) {
+      let isDenied = false;
+      try {
+        const h = new URL(s.url).hostname.toLowerCase();
+        isDenied = h === 'vidfast.vc' || h.endsWith('.vidfast.vc');
+      } catch {
+        isDenied = false;
+      }
+      if (isDenied) newTabOnly.push(s);
+      else embeddable.push(s);
+    }
+    if (embeddable.length > 0 && newTabOnly.length > 0) {
+      sources.length = 0;
+      const reordered = [...embeddable, ...newTabOnly];
+      for (let i = 0; i < reordered.length; i++) {
+        const s = reordered[i];
+        sources.push({
+          ...s,
+          serverName: /^Server \d+$/i.test(s.serverName) ? `Server ${i + 1}` : s.serverName,
+        });
+      }
     }
   }
 
@@ -565,8 +594,8 @@ export async function fetchAnayaWatch(
     note:
       sources.length === 0 && subOrDub === 'hindi'
         ? hindiCatalogAvailable
-          ? 'Hindi track is listed for this anime in ANAYA, but the upstream MovieBox Hindi stream server is currently offline (HTTP 404). Switch to Sub or English Dub to play right now.'
-          : 'No Hindi audio stream is currently available from the ANAYA API for this episode. Switch to Sub or English Dub to play right now.'
+          ? 'Hindi audio is listed for this anime, but the Hindi stream server is temporarily unavailable right now. Switch to Sub or English Dub to keep watching.'
+          : 'No Hindi audio stream is currently available for this episode. Switch to Sub or English Dub to keep watching.'
         : sources.length === 0
           ? 'No stream is currently available for this episode and audio track.'
           : undefined,

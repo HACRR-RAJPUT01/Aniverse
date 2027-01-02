@@ -8,6 +8,7 @@ import {
   formatScore,
   formatTimecode,
   groupLibraryByStatus,
+  isEmbedBlockedByParentFrame,
   sanitizeHttpUrl,
   slugify,
   stripHtmlTags,
@@ -88,8 +89,8 @@ test('synthesizeEpisodes builds numbered episodes and caps huge series counts', 
 
 test('groupLibraryByStatus groups watchlist and surfaces favourites', () => {
   const items: WatchlistItem[] = [
-    {id: 1, animeExternalId: 'al:1', title: 'A', posterUrl: null, mediaType: 'series', status: 'watching', isFavourite: true, episodesTotal: 12, year: 2025, score: 8.5, updatedAt: ''},
-    {id: 2, animeExternalId: 'al:2', title: 'B', posterUrl: null, mediaType: 'movie', status: 'completed', isFavourite: false, episodesTotal: 1, year: 2023, score: 9.0, updatedAt: ''},
+    {id: '1', animeExternalId: 'al:1', title: 'A', posterUrl: null, mediaType: 'series', status: 'watching', isFavourite: true, episodesTotal: 12, year: 2025, score: 8.5, updatedAt: ''},
+    {id: '2', animeExternalId: 'al:2', title: 'B', posterUrl: null, mediaType: 'movie', status: 'completed', isFavourite: false, episodesTotal: 1, year: 2023, score: 9.0, updatedAt: ''},
   ];
   const grouped = groupLibraryByStatus(items);
   assert.equal(grouped.watching.length, 1);
@@ -112,12 +113,12 @@ test('buildInstantShonenEmbedUrl builds valid URLs only for al:<id> sub/dub', ()
   });
   assert.equal(
     subUrl,
-    'https://shonen.to/embed/anilist/21/3?language=sub&autoplay=1&captions=en&accent=ff6b24&parentOrigin=https%3A%2F%2Faniverse.example',
+    'https://shonen.to/embed/anilist/21/3?language=sub&autoplay=1&captions=en&accent=ff5f1f&parentOrigin=https%3A%2F%2Faniverse.example',
   );
   const dubUrl = buildInstantShonenEmbedUrl('al:16498', 1, 'dub', {autoplay: false});
   assert.equal(
     dubUrl,
-    'https://shonen.to/embed/anilist/16498/1?language=dub&autoplay=0&captions=en&accent=ff6b24',
+    'https://shonen.to/embed/anilist/16498/1?language=dub&autoplay=0&captions=en&accent=ff5f1f',
   );
   assert.equal(buildInstantShonenEmbedUrl('al:21', 1, 'hindi'), null);
   assert.equal(buildInstantShonenEmbedUrl('cinema:12345', 1, 'sub'), null);
@@ -125,3 +126,89 @@ test('buildInstantShonenEmbedUrl builds valid URLs only for al:<id> sub/dub', ()
   assert.equal(buildInstantShonenEmbedUrl('al:21/../../bad', 1, 'sub'), null);
 });
 
+test('isEmbedBlockedByParentFrame detects cross-origin nested frames and XFO-denied embed hosts', () => {
+  const shonenUrl = 'https://shonen.to/embed/anilist/21/1?language=sub';
+  const vidsrcUrl = 'https://vidsrc.su/embed/anilist/21/1/dub';
+  const vidnestUrl = 'https://vidnest.org/anime/21/1/sub';
+  const vidlinkUrl = 'https://vidlink.pro/anime/21/1/sub';
+  const blakiteUrl = 'https://blakiteapi.xyz/embed/37854/1-1';
+  const vidfastUrl = 'https://vidfast.vc/anime/21/1';
+  const youtubeUrl = 'https://www.youtube-nocookie.com/embed/abc123';
+
+  for (const url of [shonenUrl, vidsrcUrl, vidnestUrl, vidlinkUrl, blakiteUrl]) {
+    assert.equal(
+      isEmbedBlockedByParentFrame(url, {
+        selfOrigin: 'https://aniverse.app',
+        isFramed: false,
+      }),
+      false,
+      `expected ${url} to be allowed top-level`,
+    );
+    assert.equal(
+      isEmbedBlockedByParentFrame(url, {
+        selfOrigin: 'https://aniverse.app',
+        isFramed: true,
+        ancestorOrigins: ['https://aniverse.app'],
+      }),
+      false,
+      `expected ${url} to be allowed same-origin framed`,
+    );
+    assert.equal(
+      isEmbedBlockedByParentFrame(url, {
+        selfOrigin: 'https://ais-dev.run.app',
+        isFramed: true,
+        ancestorOrigins: ['https://aistudio.google.com'],
+      }),
+      true,
+      `expected ${url} to be flagged inside cross-origin preview frame`,
+    );
+  }
+
+  assert.equal(
+    isEmbedBlockedByParentFrame(shonenUrl, {
+      selfOrigin: 'https://ais-dev.run.app',
+      isFramed: true,
+      referrer: 'https://aistudio.google.com/app/test',
+    }),
+    true,
+  );
+  assert.equal(
+    isEmbedBlockedByParentFrame(shonenUrl, {
+      selfOrigin: 'https://ais-dev.run.app',
+      isFramed: true,
+    }),
+    true,
+  );
+  // Sandboxed iframes without allow-same-origin report opaque 'null' origin
+  assert.equal(
+    isEmbedBlockedByParentFrame(vidsrcUrl, {
+      selfOrigin: 'null',
+      isFramed: true,
+    }),
+    true,
+  );
+  assert.equal(
+    isEmbedBlockedByParentFrame(vidsrcUrl, {
+      selfOrigin: 'https://ais-dev.run.app',
+      isFramed: true,
+      ancestorOrigins: ['null'],
+    }),
+    true,
+  );
+  // vidfast.vc sends X-Frame-Options: DENY / frame-ancestors 'none'
+  assert.equal(
+    isEmbedBlockedByParentFrame(vidfastUrl, {
+      selfOrigin: 'https://aniverse.app',
+      isFramed: false,
+    }),
+    true,
+  );
+  assert.equal(
+    isEmbedBlockedByParentFrame(youtubeUrl, {
+      selfOrigin: 'https://ais-dev.run.app',
+      isFramed: true,
+      ancestorOrigins: ['https://aistudio.google.com'],
+    }),
+    false,
+  );
+});

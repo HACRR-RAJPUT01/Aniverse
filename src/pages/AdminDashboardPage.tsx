@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {
   Database,
@@ -13,18 +13,34 @@ import {
 import {AuthPanel} from '../components/AuthPanel';
 import {SafeImage} from '../components/SafeImage';
 import {useAuth} from '../context/AuthContext';
-import {apiFetch} from '../lib/firebase';
+import {
+  createAdminAnime,
+  deleteAdminAnime,
+  exportFirestoreVaultBackup,
+  getAdminOverviewStats,
+  listAdminCatalog,
+  listAdminEpisodes,
+  listAdminProviders,
+  listAdminUsers,
+  publishAdminAnnouncement,
+  setAdminUserSuspended,
+  syncSummariesToFirestore,
+  updateAdminProviderField,
+  upsertAdminEpisode,
+} from '../services/firestore';
 import type {
   AdminAnimeRow,
   AdminOverview,
   AdminUserRow,
+  AnimeSummary,
+  HomeFeed,
   StreamingProviderItem,
 } from '../types/aniverse';
 
 type AdminTab = 'overview' | 'vault' | 'users' | 'providers';
 
 interface StoredEpisodeRow {
-  id: number;
+  id: string;
   episodeNumber: number;
   title: string;
   streamUrl: string | null;
@@ -70,72 +86,64 @@ export const AdminDashboardPage: React.FC = () => {
 
   const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
 
-  const loadVaultList = useCallback(
-    async (search = vaultSearch, source = vaultSource) => {
-      if (!isAdmin) return;
-      const qs = new URLSearchParams();
-      if (search.trim()) qs.set('search', search.trim());
-      if (source !== 'all') qs.set('source', source);
-      const res = await apiFetch(`/api/admin/anime?${qs.toString()}`);
-      if (res.ok) {
-        setAnimeList(((await res.json()) as {items: AdminAnimeRow[]}).items ?? []);
-      }
-    },
-    [isAdmin, vaultSearch, vaultSource],
-  );
-
   const loadAll = useCallback(async () => {
     if (!isAdmin) return;
     setLoading(true);
     try {
-      const [ovRes, anRes, usRes, prRes] = await Promise.all([
-        apiFetch('/api/admin/overview'),
-        apiFetch('/api/admin/anime'),
-        apiFetch('/api/admin/users'),
-        apiFetch('/api/admin/providers'),
+      const healthRes = await fetch('/api/health').catch(() => null);
+      const anayaConfigured = Boolean(healthRes?.ok);
+      const [ov, catalog, users, provs] = await Promise.all([
+        getAdminOverviewStats(anayaConfigured),
+        listAdminCatalog(),
+        listAdminUsers(),
+        listAdminProviders(),
       ]);
-      if (ovRes.ok) setOverview(((await ovRes.json()) as {overview: AdminOverview}).overview);
-      if (anRes.ok) setAnimeList(((await anRes.json()) as {items: AdminAnimeRow[]}).items ?? []);
-      if (usRes.ok) setUserList(((await usRes.json()) as {users: AdminUserRow[]}).users ?? []);
-      if (prRes.ok) setProviders(((await prRes.json()) as {providers: StreamingProviderItem[]}).providers ?? []);
+      setOverview(ov);
+      setAnimeList(catalog);
+      setUserList(users);
+      setProviders(provs);
+    } catch {
+      showToast('Failed to load admin data from Firestore.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [isAdmin]);
+  }, [isAdmin, showToast]);
 
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
 
-  useEffect(() => {
-    if (!isAdmin || tab !== 'vault') return;
-    const t = setTimeout(() => {
-      void loadVaultList(vaultSearch, vaultSource);
-    }, 220);
-    return () => clearTimeout(t);
-  }, [isAdmin, tab, vaultSearch, vaultSource, loadVaultList]);
+  const filteredAnime = useMemo(() => {
+    const q = vaultSearch.trim().toLowerCase();
+    return animeList.filter((item) => {
+      if (vaultSource === 'custom' && item.sourceProvider !== 'custom') return false;
+      if (vaultSource === 'anaya' && item.sourceProvider === 'custom') return false;
+      if (q && !item.title.toLowerCase().includes(q) && !item.externalId.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [animeList, vaultSearch, vaultSource]);
 
   const handleSyncVault = async () => {
     setSyncing(true);
     try {
-      const res = await apiFetch('/api/admin/sync', {method: 'POST'});
-      if (!res.ok) {
-        const err = (await res.json().catch(() => ({}))) as {error?: string};
-        showToast(err.error ?? 'Vault sync failed.', 'error');
-        return;
-      }
-      const data = (await res.json()) as {
-        syncedAnime: number;
-        syncedEpisodes: number;
-        totalStored: number;
-      };
-      showToast(
-        `Synced ${data.syncedAnime} titles & ${data.syncedEpisodes} episodes (${data.totalStored} total in Vault).`,
-        'success',
-      );
+      const res = await fetch('/api/anime/home');
+      if (!res.ok) throw new Error('Catalog feed unreachable');
+      const homeData = (await res.json()) as HomeFeed;
+      const featuredIds = new Set(homeData.hero.map((h) => h.id));
+      const allItems: AnimeSummary[] = [
+        ...homeData.hero,
+        ...homeData.trending,
+        ...homeData.popular,
+        ...homeData.airing,
+        ...homeData.cinemaFeatured,
+      ];
+      const syncedCount = await syncSummariesToFirestore(allItems, featuredIds);
+      showToast(`Synced ${syncedCount} titles into Firebase Firestore Vault.`, 'success');
       await loadAll();
     } catch {
-      showToast('Vault sync interrupted.', 'error');
+      showToast('Vault sync failed. Check your connection and try again.', 'error');
     } finally {
       setSyncing(false);
     }
@@ -144,21 +152,17 @@ export const AdminDashboardPage: React.FC = () => {
   const handleExportVault = async () => {
     setExporting(true);
     try {
-      const res = await apiFetch('/api/admin/export');
-      if (!res.ok) {
-        showToast('Could not export Vault backup.', 'error');
-        return;
-      }
-      const blob = await res.blob();
+      const data = await exportFirestoreVaultBackup();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'aniverse-vault-backup.json';
+      a.download = 'aniverse-firestore-backup.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast('Vault backup downloaded.', 'success');
+      showToast('Firestore Vault backup downloaded.', 'success');
     } finally {
       setExporting(false);
     }
@@ -169,11 +173,10 @@ export const AdminDashboardPage: React.FC = () => {
     setEpNumber('1');
     setEpTitle('Episode 1');
     setEpStreamUrl('');
-    const res = await apiFetch(`/api/admin/anime/${row.id}/episodes`);
-    if (res.ok) {
-      const data = (await res.json()) as {episodes: StoredEpisodeRow[]};
-      setStoredEpisodes(data.episodes ?? []);
-    } else {
+    try {
+      const eps = await listAdminEpisodes(row.id);
+      setStoredEpisodes(eps);
+    } catch {
       setStoredEpisodes([]);
     }
   };
@@ -181,9 +184,8 @@ export const AdminDashboardPage: React.FC = () => {
   const handleAddAnime = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    const res = await apiFetch('/api/admin/anime', {
-      method: 'POST',
-      body: JSON.stringify({
+    try {
+      await createAdminAnime({
         title: title.trim(),
         synopsis: synopsis.trim(),
         studio: studio.trim(),
@@ -195,18 +197,16 @@ export const AdminDashboardPage: React.FC = () => {
         episodesCount: Number(episodesCount) || 12,
         isFeatured: true,
         isPublished: true,
-      }),
-    });
-    if (res.ok) {
+      });
       setTitle('');
       setSynopsis('');
       setStudio('');
       setPosterUrl('');
       setBannerUrl('');
       setShowAddForm(false);
-      showToast('Custom anime saved to Vault.', 'success');
+      showToast('Custom anime saved to Firestore Vault.', 'success');
       await loadAll();
-    } else {
+    } catch {
       showToast('Could not create anime entry.', 'error');
     }
   };
@@ -214,43 +214,40 @@ export const AdminDashboardPage: React.FC = () => {
   const handleAddEpisode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedAnime || !epTitle.trim()) return;
-    const res = await apiFetch(`/api/admin/anime/${selectedAnime.id}/episodes`, {
-      method: 'POST',
-      body: JSON.stringify({
+    try {
+      await upsertAdminEpisode(selectedAnime.id, {
         episodeNumber: Number(epNumber) || 1,
         title: epTitle.trim(),
         streamUrl: epStreamUrl.trim() || null,
-      }),
-    });
-    if (res.ok) {
-      showToast('Episode & stream URL saved to Vault.', 'success');
+      });
+      showToast('Episode & stream URL saved to Firestore Vault.', 'success');
       setEpStreamUrl('');
       await openEpisodeManager(selectedAnime);
-      await loadAll();
-    } else {
-      showToast('Could not save episode.', 'error');
+    } catch {
+      showToast('Could not save episode. Verify URL starts with http(s)://', 'error');
     }
   };
 
-  const handleDeleteAnime = async (id: number) => {
-    const res = await apiFetch(`/api/admin/anime/${id}`, {method: 'DELETE'});
-    if (res.ok) {
+  const handleDeleteAnime = async (id: string) => {
+    try {
+      await deleteAdminAnime(id);
       setAnimeList((prev) => prev.filter((a) => a.id !== id));
       if (selectedAnime?.id === id) setSelectedAnime(null);
-      showToast('Removed from Vault.', 'info');
+      showToast('Removed from Firestore Vault.', 'info');
+    } catch {
+      showToast('Could not delete entry.', 'error');
     }
   };
 
   const handleToggleSuspend = async (user: AdminUserRow) => {
-    const res = await apiFetch(`/api/admin/users/${user.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({isSuspended: !user.isSuspended}),
-    });
-    if (res.ok) {
+    try {
+      await setAdminUserSuspended(user.uid, !user.isSuspended);
       setUserList((prev) =>
         prev.map((u) => (u.id === user.id ? {...u, isSuspended: !u.isSuspended} : u)),
       );
       showToast(user.isSuspended ? 'Account restored.' : 'Account suspended.', 'info');
+    } catch {
+      showToast('Could not update user status.', 'error');
     }
   };
 
@@ -259,39 +256,36 @@ export const AdminDashboardPage: React.FC = () => {
     field: 'isActive' | 'supportsOfflineDownload' | 'supportsHindi' | 'supportsDub',
   ) => {
     const nextValue = !provider[field];
-    const res = await apiFetch(`/api/admin/providers/${provider.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({[field]: nextValue}),
-    });
-    if (res.ok) {
+    try {
+      await updateAdminProviderField(provider.id, field, nextValue);
       setProviders((prev) =>
         prev.map((p) => (p.id === provider.id ? {...p, [field]: nextValue} : p)),
       );
-      showToast('Provider setting updated.', 'success');
+      showToast('Provider setting updated in Firestore.', 'success');
+    } catch {
+      showToast('Could not update provider.', 'error');
     }
   };
 
   const handlePublishAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!annTitle.trim() || !annBody.trim()) return;
-    const res = await apiFetch('/api/admin/announcements', {
-      method: 'POST',
-      body: JSON.stringify({title: annTitle.trim(), body: annBody.trim()}),
-    });
-    if (res.ok) {
+    try {
+      await publishAdminAnnouncement(annTitle.trim(), annBody.trim());
       setAnnTitle('');
       setAnnBody('');
-      showToast('Announcement published.', 'success');
+      showToast('Announcement published to all users.', 'success');
+    } catch {
+      showToast('Could not publish announcement.', 'error');
     }
   };
 
-  // Show full Firebase Google + Email/Password Sign-In / Sign-Up directly on Admin Panel
   if (!firebaseUser) {
     return (
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 py-10 sm:py-16">
         <AuthPanel
-          title="Admin Panel & Catalog Vault"
-          subtitle="Sign in or create an account with Firebase (Google or Gmail/Email). Admin access is granted to authorised administrator emails."
+          title="Admin Panel & Firestore Vault"
+          subtitle="Sign in with Firebase (Google or Email). Admin access is granted to verified administrator accounts."
         />
       </div>
     );
@@ -303,7 +297,7 @@ export const AdminDashboardPage: React.FC = () => {
         <Shield className="mx-auto h-10 w-10 text-[#9CA3B4]" aria-hidden="true" />
         <h1 className="font-display text-2xl font-bold">Access restricted</h1>
         <p className="text-sm text-[#9CA3B4] leading-relaxed">
-          Your account (<span className="text-white">{profile?.email}</span>) is signed in, but does not have administrator privileges for the Catalog Vault. Ask a super admin to grant access or sign in with the configured admin email.
+          Your account (<span className="text-white">{profile?.email}</span>) is signed in, but does not have administrator privileges for the Firestore Vault.
         </p>
         <Link
           to="/profile"
@@ -320,10 +314,10 @@ export const AdminDashboardPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-            Admin Panel &amp; Catalog Vault
+            Admin Panel &amp; Firestore Vault
           </h1>
           <p className="mt-1 text-sm text-[#9CA3B4]">
-            Mirror anime info, covers, descriptions, episodes, and direct authorised streams in PostgreSQL so your site stays alive even if the API goes down.
+            All catalog overrides, direct streams, user settings, and announcements are stored directly in Firebase Cloud Firestore.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -353,7 +347,7 @@ export const AdminDashboardPage: React.FC = () => {
         {([
           {id: 'overview', label: 'Overview'},
           {id: 'vault', label: `Catalog Vault (${overview?.totalAnime ?? animeList.length})`},
-          {id: 'users', label: 'Users'},
+          {id: 'users', label: `Users (${userList.length})`},
           {id: 'providers', label: 'Providers & Content'},
         ] as const).map((t) => (
           <button
@@ -381,14 +375,10 @@ export const AdminDashboardPage: React.FC = () => {
         <div className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              {label: 'Stored Titles (Vault)', value: overview.totalAnime},
-              {label: 'Stored Episodes', value: overview.totalEpisodes},
-              {label: 'Direct Stream URLs', value: overview.directStreamsCount ?? 0},
+              {label: 'Stored Titles (Firestore)', value: overview.totalAnime},
               {label: 'Total Users', value: overview.totalUsers},
               {label: 'Active Users', value: overview.activeUsers},
-              {label: 'Watch Events', value: overview.totalWatchEvents},
-              {label: 'Library Entries', value: overview.totalWatchlistEntries},
-              {label: 'Gateway Status', value: overview.anayaConfigured ? 'Connected' : 'Vault Only'},
+              {label: 'Active Providers', value: overview.activeProviders},
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -405,14 +395,13 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="rounded-2xl bg-[#13151B] border border-white/[0.06] p-5 text-sm text-[#D0D0D8] space-y-2 max-w-3xl">
             <h2 className="font-display text-base font-bold text-white flex items-center gap-2">
               <Database className="h-4 w-4 text-[#FF5F1F]" aria-hidden="true" />
-              How the Stored Catalog Vault works
+              Powered by Firebase Cloud Firestore
             </h2>
             <p className="text-xs sm:text-sm text-[#9CA3B4] leading-relaxed">
-              Every anime cover, description, genre, year, and episode list loaded from the API is automatically mirrored into your PostgreSQL database. Click <strong className="text-white">Sync from API</strong> anytime to bulk-refresh the Vault. For guaranteed API-independent video playback, open <strong className="text-white">Catalog Vault → Manage Eps</strong> to attach direct authorised MP4 or HLS (`.m3u8`) stream URLs.
+              User profiles, watchlists, favourites, watch progress, ratings, downloads, announcements, provider toggles, and Vault titles are persisted in Firestore — no SQL database required. Click <strong className="text-white">Sync from API</strong> anytime to mirror trending metadata into Firestore.
             </p>
           </div>
 
-          {/* Publish Platform Announcement */}
           <form
             onSubmit={(e) => void handlePublishAnnouncement(e)}
             className="rounded-2xl bg-[#13151B] border border-white/[0.06] p-5 space-y-4 max-w-2xl"
@@ -444,7 +433,6 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       ) : tab === 'vault' ? (
         <div className="space-y-5">
-          {/* Vault Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
               <div className="relative flex-1 max-w-sm">
@@ -556,7 +544,6 @@ export const AdminDashboardPage: React.FC = () => {
             </form>
           )}
 
-          {/* Episode & Direct Stream Manager */}
           {selectedAnime && (
             <div className="rounded-2xl bg-[#13151B] border border-[#FF5F1F]/40 p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -565,7 +552,7 @@ export const AdminDashboardPage: React.FC = () => {
                     Episodes &amp; Direct Streams: {selectedAnime.title}
                   </h3>
                   <p className="text-xs text-[#9CA3B4]">
-                    Attach authorised MP4 or HLS (`.m3u8`) stream URLs. Episodes with a direct URL play straight from your Vault even if the API is offline.
+                    Attach authorised MP4 or HLS (`.m3u8`) stream URLs. Episodes with a direct URL play straight from Firestore Vault.
                   </p>
                 </div>
                 <button
@@ -627,7 +614,6 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           )}
 
-          {/* Stored Vault Table */}
           <div className="overflow-x-auto rounded-2xl bg-[#13151B] border border-white/[0.06]">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-white/[0.06] text-xs text-[#9CA3B4]">
@@ -641,14 +627,14 @@ export const AdminDashboardPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06]">
-                {animeList.length === 0 ? (
+                {filteredAnime.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-[#9CA3B4]">
-                      Vault is empty right now. Click <strong className="text-white">Sync from API</strong> above to store anime covers, descriptions, and episodes in PostgreSQL.
+                      Vault is empty right now. Click <strong className="text-white">Sync from API</strong> above to store anime metadata in Firebase Firestore.
                     </td>
                   </tr>
                 ) : (
-                  animeList.map((row) => (
+                  filteredAnime.map((row) => (
                     <tr key={row.id} className="hover:bg-white/[0.02]">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3 min-w-[200px]">
@@ -723,7 +709,7 @@ export const AdminDashboardPage: React.FC = () => {
                   <td className="px-4 py-3 text-[#9CA3B4] capitalize">{u.role.replace('_', ' ')}</td>
                   <td className="px-4 py-3 text-[#D0D0D8]">{u.isSuspended ? 'Suspended' : 'Active'}</td>
                   <td className="px-4 py-3 text-right">
-                    {u.id !== profile?.id && (
+                    {u.uid !== profile?.uid && (
                       <button
                         type="button"
                         onClick={() => void handleToggleSuspend(u)}

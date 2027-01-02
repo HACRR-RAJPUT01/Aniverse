@@ -186,6 +186,11 @@ export function buildCspDirectives(options: {isProduction: boolean; allowPreview
     frameSrc: [
       "'self'",
       'https://shonen.to',
+      'https://vidsrc.su',
+      'https://vidnest.org',
+      'https://vidlink.pro',
+      'https://vidfast.vc',
+      'https://blakiteapi.xyz',
       'https://www.youtube.com',
       'https://www.youtube-nocookie.com',
       'https://accounts.google.com',

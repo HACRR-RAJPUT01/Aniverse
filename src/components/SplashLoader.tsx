@@ -1,42 +1,19 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {MotionConfig, motion, useReducedMotion} from 'framer-motion';
-import {
-  SPLASH_STORAGE_KEY,
-  getSplashTiming,
-  resolveSplashVariant,
-  type SplashVariant,
-} from '../utils/splash';
-import {RopeCurtainIntro, type SplashPhase} from './splash/RopeCurtainIntro';
-import {KatanaSlashIntro} from './splash/KatanaSlashIntro';
-import {CinemaShutterIntro} from './splash/CinemaShutterIntro';
+import {mountAniVerse3DIntro, type AniVerse3DController} from './splash/AniVerse3DScene';
+import {clampSplashProgress, type SplashPhase} from '../utils/splash';
 
 interface SplashLoaderProps {
   onComplete?: () => void;
 }
 
-function pickAndRememberVariant(): SplashVariant {
-  if (typeof window === 'undefined') return 'ropes';
-  let last: string | null = null;
-  try {
-    last = window.sessionStorage.getItem(SPLASH_STORAGE_KEY);
-  } catch {
-    // Ignore storage access errors in private mode
-  }
-  const chosen = resolveSplashVariant(window.location.search, last);
-  try {
-    window.sessionStorage.setItem(SPLASH_STORAGE_KEY, chosen);
-  } catch {
-    // Ignore storage access errors
-  }
-  return chosen;
-}
-
 export const SplashLoader: React.FC<SplashLoaderProps> = ({onComplete}) => {
-  const prefersReduced = useReducedMotion() ?? false;
-  const [variant] = useState<SplashVariant>(() => pickAndRememberVariant());
-  const [phase, setPhase] = useState<SplashPhase>('pop');
-  const [hidden, setHidden] = useState(false);
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const controllerRef = useRef<AniVerse3DController | null>(null);
   const finishedRef = useRef(false);
+
+  const [phase, setPhase] = useState<SplashPhase>('assemble');
+  const [progress, setProgress] = useState(0);
+  const [hidden, setHidden] = useState(false);
 
   const finish = () => {
     if (finishedRef.current) return;
@@ -47,105 +24,93 @@ export const SplashLoader: React.FC<SplashLoaderProps> = ({onComplete}) => {
   };
 
   useEffect(() => {
-    const timing = getSplashTiming(variant);
-    let raf1 = 0;
-    let raf2 = 0;
-    const timers: number[] = [];
+    const el = mountRef.current;
+    if (!el) return;
 
-    // Wait for first two painted frames so slow hydration never compresses phases
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        timers.push(window.setTimeout(() => setPhase('action'), timing.actionMs));
-        timers.push(window.setTimeout(() => setPhase('tension'), timing.tensionMs));
-        timers.push(window.setTimeout(() => setPhase('pull'), timing.pullMs));
-        timers.push(window.setTimeout(finish, timing.doneMs));
+    let ctrl: AniVerse3DController | null = null;
+    try {
+      ctrl = mountAniVerse3DIntro(el, {
+        onPhaseChange: setPhase,
+        onProgress: (p) => setProgress(clampSplashProgress(p)),
+        onComplete: finish,
       });
-    });
+      controllerRef.current = ctrl;
+    } catch {
+      // If WebGL context cannot be created on an older device, dismiss gracefully
+      const fallbackTimer = window.setTimeout(finish, 900);
+      return () => window.clearTimeout(fallbackTimer);
+    }
 
     return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
-      timers.forEach((id) => window.clearTimeout(id));
+      ctrl?.dispose();
+      controllerRef.current = null;
     };
-  }, [variant]);
+  }, []);
 
   if (hidden) return null;
 
-  const isAction = phase === 'action' || phase === 'tension' || phase === 'pull';
-  const isTension = phase === 'tension';
-  const isPulling = phase === 'pull';
+  const isRevealing = phase === 'reveal' || phase === 'done';
 
   return (
-    /* Local MotionConfig ensures the signature intro plays smoothly even on
-       devices with power-saver animations turned down, while individual intros
-       tone down shake/sparks when prefersReduced is true. */
-    <MotionConfig reducedMotion="never">
+    <div
+      data-testid="splash-loader"
+      data-variant="3d"
+      data-phase={phase}
+      role="status"
+      aria-live="polite"
+      aria-label="Loading AniVerse"
+      className={`fixed inset-0 z-[100] overflow-hidden select-none bg-[#07080C] transition-opacity duration-700 ${
+        isRevealing ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
+      }`}
+    >
+      {/* Isolated WebGL canvas host (zero backdrop-filter blur layers above it) */}
+      <div ref={mountRef} className="absolute inset-0 h-full w-full" />
+
+      {/* Subtle cinema edge vignette for legibility without blurring WebGL */}
       <div
-        data-testid="splash-loader"
-        data-variant={variant}
-        data-phase={phase}
-        role="status"
-        aria-live="polite"
-        aria-label="Loading AniVerse"
-        className={`fixed inset-0 z-[100] overflow-hidden select-none ${
-          isPulling ? 'pointer-events-none' : 'pointer-events-auto'
-        }`}
-      >
-        {variant === 'ropes' && <RopeCurtainIntro phase={phase} reduced={prefersReduced} />}
-        {variant === 'katana' && <KatanaSlashIntro phase={phase} reduced={prefersReduced} />}
-        {variant === 'shutter' && <CinemaShutterIntro phase={phase} reduced={prefersReduced} />}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10"
+        style={{
+          background:
+            'linear-gradient(to bottom, rgba(7,8,12,0.42) 0%, rgba(7,8,12,0) 24%, rgba(7,8,12,0) 64%, rgba(7,8,12,0.78) 100%)',
+        }}
+      />
 
-        {/* Shared Center Play emblem above wordmark */}
-        <motion.div
-          aria-hidden="true"
-          initial={{scale: 0.64, opacity: 0, y: 12}}
-          animate={
-            isPulling
-              ? {scale: 1.24, opacity: 0, y: -22}
-              : {scale: 1, opacity: 1, y: 0}
-          }
-          transition={{duration: isPulling ? 0.42 : 0.72, ease: [0.16, 1, 0.3, 1]}}
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[5.6rem] sm:-translate-y-[7rem] z-30 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-[#13151B] border border-white/12 shadow-[0_12px_32px_rgba(0,0,0,0.65)] will-change-transform"
+      {/* Editorial AniVerse wordmark near bottom edge leaving the glowing Torii gate unobstructed */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-12 sm:bottom-14 z-20 flex flex-col items-center gap-3 px-4 text-center">
+        <div
+          className={`transition-all duration-700 ${
+            isRevealing ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'
+          }`}
         >
-          <svg viewBox="0 0 24 24" className="h-6 w-6 sm:h-7 sm:w-7 fill-[#FF5F1F] ml-0.5" aria-hidden="true">
-            <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z" />
-          </svg>
-        </motion.div>
-
-        {/* Shared Tagline + sleek progress bar beneath wordmark */}
-        <motion.div
-          initial={{opacity: 0, y: 10}}
-          animate={isPulling ? {opacity: 0, y: 16} : {opacity: 1, y: 0}}
-          transition={{duration: isPulling ? 0.38 : 0.68, delay: isPulling ? 0 : 0.2, ease: [0.16, 1, 0.3, 1]}}
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 translate-y-[3.4rem] sm:translate-y-[4.4rem] z-30 flex flex-col items-center gap-3 will-change-transform"
-        >
-          <p className="text-[11px] sm:text-xs font-medium tracking-[0.22em] uppercase text-[#9CA3B4] whitespace-nowrap">
+          <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-[0.06em] text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
+            ANI<span className="text-[#FF5F1F]">VERSE</span>
+          </h1>
+          <p className="mt-1.5 text-[10px] sm:text-xs font-medium tracking-[0.34em] uppercase text-[#D6D8E0]/85">
             Anime · Anytime · Anywhere
           </p>
-          <div className="h-[2px] w-36 sm:w-44 overflow-hidden rounded-full bg-white/10">
-            <motion.div
-              initial={{scaleX: 0}}
-              animate={{scaleX: isPulling ? 1 : isTension ? 0.82 : isAction ? 0.62 : 0.3}}
-              transition={{duration: isPulling ? 0.56 : 0.78, ease: [0.22, 1, 0.36, 1]}}
-              className="h-full w-full origin-left bg-[#FF5F1F]"
-            />
-          </div>
-        </motion.div>
+        </div>
 
-        {/* Subtle Skip button so users are never stuck */}
-        <motion.button
-          type="button"
-          onClick={finish}
-          aria-label="Skip intro animation"
-          initial={{opacity: 0}}
-          animate={isPulling ? {opacity: 0} : {opacity: 0.78}}
-          whileHover={{opacity: 1}}
-          transition={{duration: 0.3, delay: isPulling ? 0 : 0.25}}
-          className="absolute bottom-6 right-6 z-40 rounded-lg border border-white/15 bg-[#13151B]/85 px-3 py-1.5 text-xs font-medium text-[#D0D0D8] hover:text-white hover:border-white/30 transition-colors cursor-pointer"
-        >
-          Skip
-        </motion.button>
+        <div className="h-[2px] w-44 sm:w-56 overflow-hidden rounded-full bg-white/15">
+          <div
+            className="h-full origin-left bg-gradient-to-r from-[#FF5F1F] to-[#FF9D5C] transition-transform duration-150 ease-out"
+            style={{transform: `scaleX(${Math.max(0.05, progress)})`}}
+          />
+        </div>
       </div>
-    </MotionConfig>
+
+      {/* Subtle Skip button so users can enter immediately */}
+      <button
+        type="button"
+        onClick={() => {
+          controllerRef.current?.skip();
+          finish();
+        }}
+        aria-label="Skip intro animation"
+        className="absolute bottom-6 right-6 z-30 rounded-lg border border-white/20 bg-[#0B0C10]/85 px-3.5 py-1.5 text-xs font-medium text-[#E5E7EF] hover:text-white hover:border-[#FF5F1F]/60 transition-colors cursor-pointer"
+      >
+        Skip
+      </button>
+    </div>
   );
 };

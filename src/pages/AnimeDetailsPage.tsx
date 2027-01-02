@@ -14,6 +14,12 @@ import {AnimeCard} from '../components/AnimeCard';
 import {SafeImage} from '../components/SafeImage';
 import {useAuth} from '../context/AuthContext';
 import {apiFetch} from '../lib/firebase';
+import {
+  getUserRatingForAnime,
+  getVaultCatalogDetail,
+  upsertDownloadEntry,
+  upsertUserRating,
+} from '../services/firestore';
 import type {AnimeDetail, LibraryStatus} from '../types/aniverse';
 import {prefetchJson} from '../utils/apiCache';
 import {formatDurationLabel, formatScore} from '../utils/catalog';
@@ -45,13 +51,27 @@ export const AnimeDetailsPage: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await apiFetch(`/api/anime/${encodeURIComponent(decodedId)}`);
-        if (!res.ok) throw new Error('Failed to load title');
-        const data = (await res.json()) as AnimeDetail;
+        let data: AnimeDetail | null = null;
+        if (decodedId.startsWith('custom:')) {
+          data = await getVaultCatalogDetail(decodedId);
+        } else {
+          const res = await apiFetch(`/api/anime/${encodeURIComponent(decodedId)}`);
+          if (res.ok) {
+            data = (await res.json()) as AnimeDetail;
+          } else {
+            data = await getVaultCatalogDetail(decodedId);
+          }
+        }
+        if (!data) throw new Error('Failed to load title');
         if (!active) return;
         setDetail(data);
         setSelectedSeasonId(data.id);
-        setUserRating(data.userRating ?? 0);
+        if (firebaseUser) {
+          const rating = await getUserRatingForAnime(firebaseUser.uid, data.id);
+          if (active) setUserRating(rating ?? 0);
+        } else {
+          setUserRating(0);
+        }
       } catch {
         if (active) setError('Could not load details for this title right now.');
       } finally {
@@ -62,7 +82,7 @@ export const AnimeDetailsPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [decodedId]);
+  }, [decodedId, firebaseUser]);
 
   const savedEntry = library.find((i) => i.animeExternalId === detail?.id);
 
@@ -88,7 +108,7 @@ export const AnimeDetailsPage: React.FC = () => {
       title: detail.title,
       posterUrl: detail.posterUrl,
       mediaType: detail.mediaType,
-      status: savedEntry?.status ?? 'favourite',
+      status: savedEntry?.status ?? 'watchlist',
       isFavourite: !savedEntry?.isFavourite,
       episodesTotal: detail.episodesCount ?? detail.episodes.length,
       year: detail.year,
@@ -102,14 +122,11 @@ export const AnimeDetailsPage: React.FC = () => {
       showToast('Sign in to rate titles.', 'info');
       return;
     }
-    const res = await apiFetch(`/api/anime/${encodeURIComponent(detail.id)}/rate`, {
-      method: 'POST',
-      body: JSON.stringify({score}),
-    });
-    if (res.ok) {
+    try {
+      await upsertUserRating(firebaseUser.uid, detail.id, score);
       setUserRating(score);
       showToast(`Rated ${score}/10.`, 'success');
-    } else {
+    } catch {
       showToast('Could not save your rating.', 'error');
     }
   };
@@ -138,9 +155,8 @@ export const AnimeDetailsPage: React.FC = () => {
       showToast('Sign in to manage offline downloads.', 'info');
       return;
     }
-    const res = await apiFetch('/api/downloads', {
-      method: 'POST',
-      body: JSON.stringify({
+    try {
+      const saved = await upsertDownloadEntry(firebaseUser.uid, {
         animeExternalId: detail.id,
         title: detail.title,
         posterUrl: detail.posterUrl,
@@ -148,16 +164,15 @@ export const AnimeDetailsPage: React.FC = () => {
         episodeTitle: epTitle,
         quality: '720p',
         language: 'sub',
-      }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as {item: {licensePermitted: boolean}};
+      });
       showToast(
-        data.item.licensePermitted
+        saved.licensePermitted
           ? `Added Ep ${epNum} to Downloads.`
           : 'This provider restricts offline downloads for this episode.',
-        data.item.licensePermitted ? 'success' : 'info',
+        saved.licensePermitted ? 'success' : 'info',
       );
+    } catch {
+      showToast('Could not queue download right now.', 'error');
     }
   };
 

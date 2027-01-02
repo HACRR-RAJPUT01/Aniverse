@@ -126,7 +126,7 @@ export interface WatchResponse {
 }
 
 export interface UserProfile {
-  id: number;
+  id: string;
   uid: string;
   email: string;
   username: string;
@@ -140,10 +140,11 @@ export interface UserProfile {
   notifyFollowedUpdates: boolean;
   notifyAnnouncements: boolean;
   notifyAccount: boolean;
+  isSuspended?: boolean;
 }
 
 export interface WatchlistItem {
-  id: number;
+  id: string;
   animeExternalId: string;
   title: string;
   posterUrl: string | null;
@@ -157,7 +158,7 @@ export interface WatchlistItem {
 }
 
 export interface WatchHistoryItem {
-  id: number;
+  id: string;
   animeExternalId: string;
   title: string;
   posterUrl: string | null;
@@ -172,13 +173,13 @@ export interface WatchHistoryItem {
 }
 
 export interface DownloadItem {
-  id: number;
+  id: string;
   animeExternalId: string;
   title: string;
   posterUrl: string | null;
   episodeNumber: number;
   episodeTitle: string;
-  quality: string;
+  quality: '480p' | '720p' | '1080p';
   language: SubOrDub;
   sizeMb: number;
   progressPct: number;
@@ -188,7 +189,7 @@ export interface DownloadItem {
 }
 
 export interface NotificationItem {
-  id: number;
+  id: string;
   category: 'episode' | 'followed' | 'announcement' | 'account';
   title: string;
   body: string;
@@ -199,7 +200,7 @@ export interface NotificationItem {
 }
 
 export interface StreamingProviderItem {
-  id: number;
+  id: string;
   name: string;
   slug: string;
   providerType: string;
@@ -225,7 +226,7 @@ export interface AdminOverview {
 }
 
 export interface AdminUserRow {
-  id: number;
+  id: string;
   uid: string;
   email: string;
   username: string;
@@ -236,7 +237,7 @@ export interface AdminUserRow {
 }
 
 export interface AdminAnimeRow {
-  id: number;
+  id: string;
   externalId: string;
   slug: string;
   title: string;
@@ -247,7 +248,7 @@ export interface AdminAnimeRow {
   studio: string;
   releaseYear: number | null;
   contentRating: string;
-  mediaType: string;
+  mediaType: 'series' | 'movie';
   format: string;
   status: string;
   episodesCount: number | null;

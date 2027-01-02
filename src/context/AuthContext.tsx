@@ -1,7 +1,6 @@
 import React, {createContext, useCallback, useContext, useEffect, useState} from 'react';
 import {onAuthStateChanged, type User as FirebaseUser} from 'firebase/auth';
 import {
-  apiFetch,
   auth,
   logOut,
   resendEmailVerification,
@@ -10,6 +9,14 @@ import {
   signInWithGoogle,
   signUpWithEmail,
 } from '../lib/firebase';
+import {
+  deleteLibraryEntry,
+  ensureAndGetUserProfile,
+  getUserHistory,
+  getUserLibrary,
+  upsertLibraryEntry,
+  upsertWatchHistoryEntry,
+} from '../services/firestore';
 import type {UserProfile, WatchHistoryItem, WatchlistItem} from '../types/aniverse';
 
 function mapFirebaseAuthError(err: unknown): string | null {
@@ -110,33 +117,25 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({children}) 
     return () => clearTimeout(t);
   }, [toast]);
 
-  const refreshAccount = useCallback(async () => {
-    if (!auth.currentUser) {
+  const refreshAccount = useCallback(async (explicitName?: string) => {
+    const current = auth.currentUser;
+    if (!current) {
       setProfile(null);
       setLibrary([]);
       setHistory([]);
       return;
     }
     try {
-      const [meRes, libRes, histRes] = await Promise.all([
-        apiFetch('/api/me'),
-        apiFetch('/api/library'),
-        apiFetch('/api/history'),
+      const [userProf, libItems, histItems] = await Promise.all([
+        ensureAndGetUserProfile(current, explicitName),
+        getUserLibrary(current.uid),
+        getUserHistory(current.uid),
       ]);
-      if (meRes.ok) {
-        const data = (await meRes.json()) as {user: UserProfile};
-        setProfile(data.user);
-      }
-      if (libRes.ok) {
-        const data = (await libRes.json()) as {items: WatchlistItem[]};
-        setLibrary(data.items ?? []);
-      }
-      if (histRes.ok) {
-        const data = (await histRes.json()) as {items: WatchHistoryItem[]};
-        setHistory(data.items ?? []);
-      }
+      setProfile(userProf);
+      setLibrary(libItems);
+      setHistory(histItems);
     } catch (err) {
-      console.error('Failed to sync account data:', err);
+      console.error('Failed to sync account data from Firestore:', err);
     }
   }, []);
 
@@ -199,14 +198,7 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({children}) 
       setAuthError(null);
       try {
         await signUpWithEmail(name, email, password);
-        const trimmedName = name.trim();
-        if (trimmedName.length >= 2 && trimmedName.length <= 40) {
-          await apiFetch('/api/me', {
-            method: 'PATCH',
-            body: JSON.stringify({username: trimmedName}),
-          }).catch(() => undefined);
-        }
-        await refreshAccount();
+        await refreshAccount(name.trim() || undefined);
         showToast('Account created! Verification email sent.', 'success');
         return true;
       } catch (err: unknown) {
@@ -260,68 +252,61 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({children}) 
 
   const upsertLibraryItem: AuthContextValue['upsertLibraryItem'] = useCallback(
     async (payload) => {
-      if (!auth.currentUser) {
+      const current = auth.currentUser;
+      if (!current) {
         showToast('Sign in to save anime to your library.', 'info');
         return false;
       }
-      const res = await apiFetch('/api/library', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
+      try {
+        const saved = await upsertLibraryEntry(current.uid, payload);
+        setLibrary((prev) => {
+          const rest = prev.filter((i) => i.animeExternalId !== saved.animeExternalId);
+          return [saved, ...rest];
+        });
+        showToast(`Saved "${payload.title}" to your library.`, 'success');
+        return true;
+      } catch {
         showToast('Could not update your library.', 'error');
         return false;
       }
-      const data = (await res.json()) as {item: WatchlistItem};
-      setLibrary((prev) => {
-        const rest = prev.filter((i) => i.animeExternalId !== data.item.animeExternalId);
-        return [data.item, ...rest];
-      });
-      showToast(`Saved "${payload.title}" to your library.`, 'success');
-      return true;
     },
     [showToast],
   );
 
   const removeLibraryItem = useCallback(
     async (animeId: string) => {
-      if (!auth.currentUser) return false;
-      const res = await apiFetch(`/api/library/${encodeURIComponent(animeId)}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) {
+      const current = auth.currentUser;
+      if (!current) return false;
+      try {
+        await deleteLibraryEntry(current.uid, animeId);
+        setLibrary((prev) => prev.filter((i) => i.animeExternalId !== animeId));
+        showToast('Removed from your library.', 'info');
+        return true;
+      } catch {
         showToast('Could not remove item.', 'error');
         return false;
       }
-      setLibrary((prev) => prev.filter((i) => i.animeExternalId !== animeId));
-      showToast('Removed from your library.', 'info');
-      return true;
     },
     [showToast],
   );
 
   const recordWatchProgress: AuthContextValue['recordWatchProgress'] = useCallback(
     async (payload) => {
-      if (!auth.currentUser) return;
+      const current = auth.currentUser;
+      if (!current) return;
       try {
-        const res = await apiFetch('/api/history', {
-          method: 'POST',
-          body: JSON.stringify(payload),
+        const saved = await upsertWatchHistoryEntry(current.uid, payload);
+        setHistory((prev) => {
+          const rest = prev.filter(
+            (h) =>
+              !(
+                h.animeExternalId === saved.animeExternalId &&
+                (h.seasonNumber ?? 1) === (saved.seasonNumber ?? 1) &&
+                h.episodeNumber === saved.episodeNumber
+              ),
+          );
+          return [saved, ...rest].slice(0, 40);
         });
-        if (res.ok) {
-          const data = (await res.json()) as {item: WatchHistoryItem};
-          setHistory((prev) => {
-            const rest = prev.filter(
-              (h) =>
-                !(
-                  h.animeExternalId === data.item.animeExternalId &&
-                  (h.seasonNumber ?? 1) === (data.item.seasonNumber ?? 1) &&
-                  h.episodeNumber === data.item.episodeNumber
-                ),
-            );
-            return [data.item, ...rest].slice(0, 40);
-          });
-        }
       } catch {
         // Silent background save
       }
@@ -346,7 +331,7 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({children}) 
         resetPassword,
         verifyEmail,
         signOut,
-        refreshAccount,
+        refreshAccount: () => refreshAccount(),
         upsertLibraryItem,
         removeLibraryItem,
         recordWatchProgress,

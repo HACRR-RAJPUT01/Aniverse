@@ -211,10 +211,101 @@ export function buildInstantShonenEmbedUrl(
   url.searchParams.set('language', lang);
   url.searchParams.set('autoplay', options?.autoplay ? '1' : '0');
   url.searchParams.set('captions', 'en');
-  url.searchParams.set('accent', 'ff6b24');
+  url.searchParams.set('accent', 'ff5f1f');
   if (options?.parentOrigin) {
     url.searchParams.set('parentOrigin', options.parentOrigin);
   }
   return url.toString();
 }
 
+const ALWAYS_UNEMBEDDABLE_HOSTS = ['vidfast.vc'];
+
+const NESTED_FRAME_BLOCKED_HOSTS = [
+  'shonen.to',
+  'vidsrc.su',
+  'vidnest.org',
+  'vidlink.pro',
+  'blakiteapi.xyz',
+];
+
+function matchesHostList(host: string, list: string[]): boolean {
+  return list.some((entry) => host === entry || host.endsWith(`.${entry}`));
+}
+
+export type EmbedBlockReason = 'none' | 'xfo_deny' | 'nested_sandbox';
+
+export function getEmbedBlockReason(
+  embedUrl: string | null | undefined,
+  env?: {
+    selfOrigin: string;
+    isFramed: boolean;
+    ancestorOrigins?: string[];
+    referrer?: string;
+  },
+): EmbedBlockReason {
+  if (!embedUrl) return 'none';
+  let host = '';
+  try {
+    host = new URL(embedUrl).hostname.toLowerCase();
+  } catch {
+    return 'none';
+  }
+
+  // vidfast.vc sends X-Frame-Options: DENY / frame-ancestors 'none', so it cannot render in any iframe.
+  if (matchesHostList(host, ALWAYS_UNEMBEDDABLE_HOSTS)) {
+    return 'xfo_deny';
+  }
+
+  // These third-party anime players reject sandboxed or cross-origin nested ancestor iframes
+  // (such as AI Studio's preview frame) even when our own app iframe has no sandbox attribute.
+  if (!matchesHostList(host, NESTED_FRAME_BLOCKED_HOSTS)) {
+    return 'none';
+  }
+
+  const win = typeof window !== 'undefined' ? window : undefined;
+  const isFramed = env ? env.isFramed : Boolean(win && win.self !== win.top);
+  if (!isFramed) return 'none';
+
+  const selfOrigin = env ? env.selfOrigin : win?.location.origin ?? '';
+  if (!selfOrigin || selfOrigin === 'null') {
+    return 'nested_sandbox';
+  }
+
+  const ancestors =
+    env?.ancestorOrigins ??
+    (win && 'ancestorOrigins' in win.location && win.location.ancestorOrigins
+      ? Array.from(win.location.ancestorOrigins)
+      : undefined);
+
+  if (ancestors && ancestors.length > 0) {
+    return ancestors.some((origin) => !origin || origin === 'null' || origin !== selfOrigin)
+      ? 'nested_sandbox'
+      : 'none';
+  }
+
+  const referrer = env?.referrer ?? (typeof document !== 'undefined' ? document.referrer : '');
+  if (referrer) {
+    try {
+      const refOrigin = new URL(referrer).origin;
+      return !refOrigin || refOrigin === 'null' || refOrigin !== selfOrigin
+        ? 'nested_sandbox'
+        : 'none';
+    } catch {
+      return 'nested_sandbox';
+    }
+  }
+
+  return 'nested_sandbox';
+}
+
+export function isEmbedBlockedByParentFrame(
+  embedUrl: string | null | undefined,
+  env?: {
+    selfOrigin: string;
+    isFramed: boolean;
+    ancestorOrigins?: string[];
+    referrer?: string;
+  },
+): boolean {
+  return getEmbedBlockReason(embedUrl, env) !== 'none';
+}

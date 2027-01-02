@@ -5,7 +5,7 @@ import {SafeImage} from '../components/SafeImage';
 import {useAuth} from '../context/AuthContext';
 import {useOnlineStatus} from '../hooks/useOnlineStatus';
 import {usePWAInstall} from '../hooks/usePWAInstall';
-import {apiFetch} from '../lib/firebase';
+import {deleteDownloadEntry, getUserDownloads} from '../services/firestore';
 import type {DownloadItem} from '../types/aniverse';
 import {summarizeStorageMb} from '../utils/catalog';
 
@@ -20,11 +20,10 @@ export const DownloadsPage: React.FC = () => {
     if (!firebaseUser) return;
     setLoading(true);
     try {
-      const res = await apiFetch('/api/downloads');
-      if (res.ok) {
-        const data = (await res.json()) as {items: DownloadItem[]};
-        setItems(data.items ?? []);
-      }
+      const data = await getUserDownloads(firebaseUser.uid);
+      setItems(data);
+    } catch {
+      showToast('Could not load downloads.', 'error');
     } finally {
       setLoading(false);
     }
@@ -34,11 +33,14 @@ export const DownloadsPage: React.FC = () => {
     void loadDownloads();
   }, [firebaseUser]);
 
-  const handleRemove = async (id: number) => {
-    const res = await apiFetch(`/api/downloads/${id}`, {method: 'DELETE'});
-    if (res.ok) {
+  const handleRemove = async (id: string) => {
+    if (!firebaseUser) return;
+    try {
+      await deleteDownloadEntry(firebaseUser.uid, id);
       setItems((prev) => prev.filter((i) => i.id !== id));
       showToast('Download entry removed.', 'info');
+    } catch {
+      showToast('Could not remove download.', 'error');
     }
   };
 

@@ -171,7 +171,7 @@ export const Layout: React.FC<{children: React.ReactNode}> = ({children}) => {
       </header>
 
       {/* Main Content */}
-      <main className={`flex-1 ${isWatchPage ? 'pb-8' : 'pb-24 md:pb-12'}`}>
+      <main className={`flex-1 ${isWatchPage ? 'pb-24 md:pb-8' : 'pb-24 md:pb-12'}`}>
         {children}
       </main>
 

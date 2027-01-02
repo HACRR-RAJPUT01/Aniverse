@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private AniVerse user profile and playback/notification preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {"type": "string", "minLength": 1, "maxLength": 128},
+        "email": {"type": "string", "minLength": 3, "maxLength": 254},
+        "username": {"type": "string", "minLength": 1, "maxLength": 60},
+        "avatarUrl": {"type": ["string", "null"], "maxLength": 1000},
+        "bio": {"type": "string", "maxLength": 280},
+        "preferredLanguage": {"type": "string", "enum": ["sub", "dub", "hindi"]},
+        "preferredQuality": {"type": "string", "enum": ["auto", "1080p", "720p", "480p"]},
+        "autoplayNext": {"type": "boolean"},
+        "notifyNewEpisodes": {"type": "boolean"},
+        "notifyFollowedUpdates": {"type": "boolean"},
+        "notifyAnnouncements": {"type": "boolean"},
+        "notifyAccount": {"type": "boolean"},
+        "isSuspended": {"type": "boolean"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "uid",
+        "email",
+        "username",
+        "bio",
+        "preferredLanguage",
+        "preferredQuality",
+        "autoplayNext",
+        "notifyNewEpisodes",
+        "notifyFollowedUpdates",
+        "notifyAnnouncements",
+        "notifyAccount",
+        "isSuspended",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LibraryItem": {
+      "title": "LibraryItem",
+      "description": "User watchlist, watching, completed, plan_to_watch, or favourite entry.",
+      "type": "object",
+      "properties": {
+        "animeExternalId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "posterUrl": {"type": ["string", "null"], "maxLength": 1000},
+        "mediaType": {"type": "string", "enum": ["series", "movie"]},
+        "status": {
+          "type": "string",
+          "enum": ["watchlist", "watching", "completed", "plan_to_watch", "favourite"]
+        },
+        "isFavourite": {"type": "boolean"},
+        "episodesTotal": {"type": ["integer", "null"], "minimum": 0, "maximum": 5000},
+        "year": {"type": ["integer", "null"], "minimum": 1900, "maximum": 2100},
+        "score": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "animeExternalId",
+        "title",
+        "mediaType",
+        "status",
+        "isFavourite",
+        "updatedAt"
+      ]
+    },
+    "WatchHistoryEntry": {
+      "title": "WatchHistoryEntry",
+      "description": "Per-episode watch progress for seamless resume across devices.",
+      "type": "object",
+      "properties": {
+        "animeExternalId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "posterUrl": {"type": ["string", "null"], "maxLength": 1000},
+        "seasonNumber": {"type": "integer", "minimum": 1, "maximum": 50},
+        "episodeNumber": {"type": "integer", "minimum": 1, "maximum": 5000},
+        "episodeTitle": {"type": "string", "minLength": 1, "maxLength": 200},
+        "positionSeconds": {"type": "integer", "minimum": 0, "maximum": 86400},
+        "durationSeconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+        "subOrDub": {"type": "string", "enum": ["sub", "dub", "hindi"]},
+        "completed": {"type": "boolean"},
+        "watchedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "animeExternalId",
+        "title",
+        "seasonNumber",
+        "episodeNumber",
+        "episodeTitle",
+        "positionSeconds",
+        "durationSeconds",
+        "subOrDub",
+        "completed",
+        "watchedAt"
+      ]
+    },
+    "DownloadEntry": {
+      "title": "DownloadEntry",
+      "description": "Offline viewing queue entry and licence check result.",
+      "type": "object",
+      "properties": {
+        "animeExternalId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "posterUrl": {"type": ["string", "null"], "maxLength": 1000},
+        "episodeNumber": {"type": "integer", "minimum": 1, "maximum": 5000},
+        "episodeTitle": {"type": "string", "minLength": 1, "maxLength": 200},
+        "quality": {"type": "string", "enum": ["480p", "720p", "1080p"]},
+        "language": {"type": "string", "enum": ["sub", "dub", "hindi"]},
+        "sizeMb": {"type": "integer", "minimum": 0, "maximum": 10000},
+        "progressPct": {"type": "integer", "minimum": 0, "maximum": 100},
+        "status": {"type": "string", "enum": ["queued", "downloading", "completed", "restricted"]},
+        "licensePermitted": {"type": "boolean"},
+        "createdAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "animeExternalId",
+        "title",
+        "episodeNumber",
+        "episodeTitle",
+        "quality",
+        "language",
+        "sizeMb",
+        "progressPct",
+        "status",
+        "licensePermitted",
+        "createdAt"
+      ]
+    },
+    "UserRating": {
+      "title": "UserRating",
+      "description": "Personal 1-10 rating for a catalog title.",
+      "type": "object",
+      "properties": {
+        "animeExternalId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "score": {"type": "integer", "minimum": 1, "maximum": 10},
+        "review": {"type": "string", "maxLength": 600},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["animeExternalId", "score", "review", "updatedAt"]
+    },
+    "NotificationRead": {
+      "title": "NotificationRead",
+      "description": "Per-user read receipt for global announcements.",
+      "type": "object",
+      "properties": {
+        "notificationId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "readAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["notificationId", "readAt"]
+    },
+    "CatalogAnime": {
+      "title": "CatalogAnime",
+      "description": "Admin-managed anime or movie metadata stored in Firestore Vault.",
+      "type": "object",
+      "properties": {
+        "externalId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "slug": {"type": "string", "minLength": 1, "maxLength": 160},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "altTitle": {"type": ["string", "null"], "maxLength": 200},
+        "synopsis": {"type": "string", "maxLength": 5000},
+        "posterUrl": {"type": ["string", "null"], "maxLength": 1000},
+        "bannerUrl": {"type": ["string", "null"], "maxLength": 1000},
+        "studio": {"type": "string", "maxLength": 160},
+        "releaseYear": {"type": ["integer", "null"], "minimum": 1900, "maximum": 2100},
+        "contentRating": {"type": "string", "maxLength": 32},
+        "mediaType": {"type": "string", "enum": ["series", "movie"]},
+        "format": {"type": "string", "maxLength": 40},
+        "status": {"type": "string", "maxLength": 40},
+        "episodesCount": {"type": ["integer", "null"], "minimum": 0, "maximum": 5000},
+        "durationMinutes": {"type": ["integer", "null"], "minimum": 1, "maximum": 600},
+        "score": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+        "languages": {"type": "string", "maxLength": 120},
+        "subtitlesAvailable": {"type": "string", "maxLength": 200},
+        "isFeatured": {"type": "boolean"},
+        "isPublished": {"type": "boolean"},
+        "isFreeTier": {"type": "boolean"},
+        "sourceProvider": {"type": "string", "maxLength": 60},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "externalId",
+        "slug",
+        "title",
+        "synopsis",
+        "mediaType",
+        "isFeatured",
+        "isPublished",
+        "isFreeTier",
+        "sourceProvider",
+        "updatedAt"
+      ]
+    },
+    "CatalogEpisode": {
+      "title": "CatalogEpisode",
+      "description": "Episode metadata and optional direct authorised stream URL.",
+      "type": "object",
+      "properties": {
+        "episodeNumber": {"type": "integer", "minimum": 1, "maximum": 5000},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "description": {"type": "string", "maxLength": 1000},
+        "streamUrl": {"type": ["string", "null"], "maxLength": 1000},
+        "durationSeconds": {"type": "integer", "minimum": 60, "maximum": 20000},
+        "releaseDate": {"type": ["string", "null"], "maxLength": 40},
+        "isAvailable": {"type": "boolean"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "episodeNumber",
+        "title",
+        "description",
+        "durationSeconds",
+        "isAvailable",
+        "updatedAt"
+      ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Global platform announcement displayed in Notifications.",
+      "type": "object",
+      "properties": {
+        "category": {"type": "string", "enum": ["episode", "followed", "announcement", "account"]},
+        "title": {"type": "string", "minLength": 2, "maxLength": 140},
+        "body": {"type": "string", "minLength": 2, "maxLength": 500},
+        "targetPath": {"type": ["string", "null"], "maxLength": 120},
+        "isGlobal": {"type": "boolean"},
+        "createdAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["category", "title", "body", "isGlobal", "createdAt"]
+    },
+    "StreamingProvider": {
+      "title": "StreamingProvider",
+      "description": "Configured streaming provider flags managed by administrators.",
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 120},
+        "slug": {"type": "string", "minLength": 1, "maxLength": 80},
+        "providerType": {"type": "string", "minLength": 1, "maxLength": 40},
+        "baseUrl": {"type": "string", "maxLength": 300},
+        "supportsSub": {"type": "boolean"},
+        "supportsDub": {"type": "boolean"},
+        "supportsHindi": {"type": "boolean"},
+        "supportsOfflineDownload": {"type": "boolean"},
+        "isActive": {"type": "boolean"},
+        "createdAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "name",
+        "slug",
+        "providerType",
+        "baseUrl",
+        "supportsSub",
+        "supportsDub",
+        "supportsHindi",
+        "supportsOfflineDownload",
+        "isActive",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {"schema": "UserAccount", "description": "Private user account and preferences"},
+    "/users/{userId}/library/{itemId}": {"schema": "LibraryItem", "description": "Saved watchlist & favourites"},
+    "/users/{userId}/history/{itemId}": {"schema": "WatchHistoryEntry", "description": "Resume playback history"},
+    "/users/{userId}/downloads/{itemId}": {"schema": "DownloadEntry", "description": "Offline queue entries"},
+    "/users/{userId}/ratings/{animeKey}": {"schema": "UserRating", "description": "User ratings"},
+    "/users/{userId}/notificationReads/{notifId}": {"schema": "NotificationRead", "description": "Read receipts"},
+    "/catalog/{animeKey}": {"schema": "CatalogAnime", "description": "Vault anime metadata"},
+    "/catalog/{animeKey}/episodes/{epKey}": {"schema": "CatalogEpisode", "description": "Vault episodes & direct streams"},
+    "/announcements/{annId}": {"schema": "Announcement", "description": "Platform announcements"},
+    "/providers/{providerId}": {"schema": "StreamingProvider", "description": "Streaming provider config"},
+    "/admins/{uid}": {"schema": "AdminRole", "description": "Read-only admin roster"}
+  }
+}

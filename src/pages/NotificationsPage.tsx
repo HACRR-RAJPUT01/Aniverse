@@ -2,7 +2,11 @@ import React, {useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Bell, Check} from 'lucide-react';
 import {useAuth} from '../context/AuthContext';
-import {apiFetch} from '../lib/firebase';
+import {
+  getNotificationsFeed,
+  markNotificationRead,
+  updateUserProfilePrefs,
+} from '../services/firestore';
 import type {NotificationItem} from '../types/aniverse';
 
 export const NotificationsPage: React.FC = () => {
@@ -14,11 +18,8 @@ export const NotificationsPage: React.FC = () => {
     const load = async () => {
       setLoading(true);
       try {
-        const res = await apiFetch('/api/notifications');
-        if (res.ok) {
-          const data = (await res.json()) as {notifications: NotificationItem[]};
-          setItems(data.notifications ?? []);
-        }
+        const list = await getNotificationsFeed(firebaseUser?.uid);
+        setItems(list);
       } finally {
         setLoading(false);
       }
@@ -31,20 +32,22 @@ export const NotificationsPage: React.FC = () => {
       showToast('Sign in to save notification preferences.', 'info');
       return;
     }
-    const res = await apiFetch('/api/me', {
-      method: 'PATCH',
-      body: JSON.stringify({[key]: value}),
-    });
-    if (res.ok) {
+    try {
+      await updateUserProfilePrefs(firebaseUser.uid, {[key]: value});
       await refreshAccount();
       showToast('Preferences saved.', 'success');
+    } catch {
+      showToast('Could not save preferences.', 'error');
     }
   };
 
-  const markRead = async (id: number) => {
-    const res = await apiFetch(`/api/notifications/${id}/read`, {method: 'POST'});
-    if (res.ok) {
+  const markRead = async (id: string) => {
+    if (!firebaseUser) return;
+    try {
+      await markNotificationRead(firebaseUser.uid, id);
       setItems((prev) => prev.map((n) => (n.id === id ? {...n, isRead: true} : n)));
+    } catch {
+      showToast('Could not mark as read.', 'error');
     }
   };
 
@@ -72,7 +75,9 @@ export const NotificationsPage: React.FC = () => {
           items.map((note) => (
             <div
               key={note.id}
-              className="flex items-start justify-between gap-4 rounded-xl bg-[#13151B] border border-white/[0.06] p-4"
+              className={`flex items-start justify-between gap-4 rounded-xl bg-[#13151B] border p-4 ${
+                note.isRead ? 'border-white/[0.04] opacity-75' : 'border-[#FF5F1F]/25'
+              }`}
             >
               <div className="space-y-1 min-w-0">
                 <p className="text-xs text-[#FF7E42] font-medium capitalize">
@@ -89,7 +94,7 @@ export const NotificationsPage: React.FC = () => {
                   </Link>
                 )}
               </div>
-              {firebaseUser && !note.isGlobal && !note.isRead && (
+              {firebaseUser && !note.isRead && (
                 <button
                   type="button"
                   onClick={() => void markRead(note.id)}

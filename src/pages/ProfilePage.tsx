@@ -5,7 +5,7 @@ import {AuthPanel} from '../components/AuthPanel';
 import {SafeImage} from '../components/SafeImage';
 import {useAuth} from '../context/AuthContext';
 import {usePWAInstall} from '../hooks/usePWAInstall';
-import {apiFetch} from '../lib/firebase';
+import {updateUserProfilePrefs} from '../services/firestore';
 import type {SubOrDub} from '../types/aniverse';
 
 export const ProfilePage: React.FC = () => {
@@ -32,21 +32,21 @@ export const ProfilePage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!firebaseUser) return;
     setSaving(true);
     try {
-      const res = await apiFetch('/api/me', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          username: username.trim() || undefined,
-          bio: bio.trim(),
-          preferredLanguage,
-          preferredQuality,
-          autoplayNext,
-        }),
+      await updateUserProfilePrefs(firebaseUser.uid, {
+        username: username.trim() || undefined,
+        bio: bio.trim(),
+        preferredLanguage,
+        preferredQuality:
+          preferredQuality === '1080p' || preferredQuality === '720p' || preferredQuality === '480p'
+            ? preferredQuality
+            : 'auto',
+        autoplayNext,
       });
-      if (!res.ok) throw new Error('Update failed');
       await refreshAccount();
-      showToast('Profile settings saved.', 'success');
+      showToast('Profile settings saved to Firebase.', 'success');
     } catch {
       showToast('Could not save settings right now.', 'error');
     } finally {
