@@ -1308,6 +1308,66 @@ export const WatchPage: React.FC = () => {
                 </>
               )}
             </div>
+
+            {/* Unified AniVerse Player Transport Bar for Sub/Dub Embeds (matches Hindi HTML5 deck) */}
+            {activeSource && !isDirectVideo && !(isPreviewBlocked && !forceEmbed) && (
+              <div className="-mx-4 sm:mx-0 mt-0 sm:mt-2 flex flex-wrap items-center justify-between gap-2 bg-[#0E1016] border-t sm:border border-white/[0.08] px-3 sm:px-4 py-2 sm:rounded-xl text-xs text-white">
+                <div className="flex items-center gap-2 min-w-0">
+                  <button
+                    type="button"
+                    disabled={!hasPrev}
+                    onClick={() => goToEpisode(episodeNumber - 1)}
+                    aria-label="Previous episode"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#1A1D26] px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#252A38] disabled:opacity-40 transition-colors"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!hasNext}
+                    onClick={() => goToEpisode(episodeNumber + 1)}
+                    aria-label="Next episode"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#FF5F1F] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#FF7E42] disabled:opacity-40 transition-colors"
+                  >
+                    Next
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[11px] text-[#9CA3B4] ml-1">
+                    <span className="uppercase text-[#FF7E42] font-semibold">{subOrDub}</span>
+                    <span>·</span>
+                    <span>Ep {episodeNumber}</span>
+                    {activeSource.quality && activeSource.quality !== 'auto' && (
+                      <>
+                        <span>·</span>
+                        <span className="text-white/90">{activeSource.quality}</span>
+                      </>
+                    )}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {resolvedIframeUrl && (
+                    <a
+                      href={resolvedIframeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#1A1D26] border border-white/10 px-2.5 py-1.5 text-[11px] font-medium text-[#D0D0D8] hover:text-white transition-colors"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      Tab
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    aria-label="Toggle fullscreen"
+                    className="inline-flex items-center justify-center rounded-lg bg-[#1A1D26] border border-white/10 p-1.5 text-[#D0D0D8] hover:text-[#FF7E42] transition-colors"
+                  >
+                    <Maximize className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {matchingWatchData?.note && activeSource && (
@@ -1349,23 +1409,34 @@ export const WatchPage: React.FC = () => {
                     <Server className="h-3.5 w-3.5" aria-hidden="true" />
                     Server
                   </span>
-                  {availableSources.map((src, idx) => (
-                    <button
-                      key={src.id}
-                      type="button"
-                      onClick={() => {
-                        setForceEmbed(false);
-                        setSelectedServerIdx(idx);
-                      }}
-                      className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                        idx === selectedServerIdx
-                          ? 'bg-[#1A1D26] text-white border border-[#FF5F1F]/60'
-                          : 'bg-[#0B0C10] text-[#9CA3B4] border border-white/[0.05] hover:text-white'
-                      }`}
-                    >
-                      {src.serverName}
-                    </button>
-                  ))}
+                  {availableSources.map((src, idx) => {
+                    const qLabel =
+                      src.quality && src.quality !== 'auto'
+                        ? src.quality.replace(/\s*\(Official\)/i, '')
+                        : '';
+                    return (
+                      <button
+                        key={src.id}
+                        type="button"
+                        onClick={() => {
+                          setForceEmbed(false);
+                          setSelectedServerIdx(idx);
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                          idx === selectedServerIdx
+                            ? 'bg-[#1A1D26] text-white border border-[#FF5F1F]/60'
+                            : 'bg-[#0B0C10] text-[#9CA3B4] border border-white/[0.05] hover:text-white'
+                        }`}
+                      >
+                        <span>{src.serverName}</span>
+                        {qLabel && (
+                          <span className="font-mono text-[10px] text-[#FF7E42] opacity-90">
+                            {qLabel}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>

@@ -486,12 +486,18 @@ export async function fetchAnayaWatch(
     }
   }
 
-  // Keep X-Frame-Options: DENY hosts (e.g. vidfast.vc) available for new-tab playback
-  // without making them the default embedded server.
+  // Prioritize direct MP4/HLS sources first (so SUB/DUB use our custom HTML5/HLS player
+  // whenever upstream provides them), embeddable iframes second, and XFO-denied hosts last.
   if (sources.length > 1) {
+    const direct: WatchSource[] = [];
     const embeddable: WatchSource[] = [];
     const newTabOnly: WatchSource[] = [];
     for (const s of sources) {
+      const t = s.type.toLowerCase();
+      if (t === 'mp4' || t === 'hls' || t === 'm3u8') {
+        direct.push(s);
+        continue;
+      }
       let isDenied = false;
       try {
         const h = new URL(s.url).hostname.toLowerCase();
@@ -502,16 +508,14 @@ export async function fetchAnayaWatch(
       if (isDenied) newTabOnly.push(s);
       else embeddable.push(s);
     }
-    if (embeddable.length > 0 && newTabOnly.length > 0) {
-      sources.length = 0;
-      const reordered = [...embeddable, ...newTabOnly];
-      for (let i = 0; i < reordered.length; i++) {
-        const s = reordered[i];
-        sources.push({
-          ...s,
-          serverName: /^Server \d+$/i.test(s.serverName) ? `Server ${i + 1}` : s.serverName,
-        });
-      }
+    const reordered = [...direct, ...embeddable, ...newTabOnly];
+    sources.length = 0;
+    for (let i = 0; i < reordered.length; i++) {
+      const s = reordered[i];
+      sources.push({
+        ...s,
+        serverName: /^Server \d+$/i.test(s.serverName) ? `Server ${i + 1}` : s.serverName,
+      });
     }
   }
 

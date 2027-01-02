@@ -1,11 +1,12 @@
 import React, {Suspense, lazy, useState} from 'react';
 import {BrowserRouter, Navigate, Route, Routes} from 'react-router-dom';
 import {MotionConfig} from 'framer-motion';
-import {AuthProvider} from './context/AuthContext';
+import {AuthProvider, useAuth} from './context/AuthContext';
 import {ErrorBoundary} from './components/ErrorBoundary';
 import {Layout} from './components/Layout';
 import {SplashLoader} from './components/SplashLoader';
 import {HomePage} from './pages/HomePage';
+import {LoginGatePage} from './pages/LoginGatePage';
 
 const ExplorePage = lazy(() => import('./pages/ExplorePage').then((m) => ({default: m.ExplorePage})));
 const AnimeDetailsPage = lazy(() => import('./pages/AnimeDetailsPage').then((m) => ({default: m.AnimeDetailsPage})));
@@ -22,6 +23,45 @@ const PageLoader: React.FC = () => (
   </div>
 );
 
+const AppGate: React.FC = () => {
+  const {firebaseUser, loading} = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen w-full bg-[#0B0C10] flex flex-col items-center justify-center gap-3 text-[#9CA3B4]">
+        <div className="h-8 w-8 rounded-full border-2 border-[#FF5F1F] border-t-transparent animate-spin" />
+        <span className="text-xs font-medium tracking-[0.2em] uppercase">Checking session...</span>
+      </div>
+    );
+  }
+
+  if (!firebaseUser) {
+    return <LoginGatePage />;
+  }
+
+  return (
+    <ErrorBoundary>
+      <Layout>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/explore" element={<ExplorePage />} />
+            <Route path="/movies" element={<Navigate to="/explore?type=movie" replace />} />
+            <Route path="/anime/:id" element={<AnimeDetailsPage />} />
+            <Route path="/watch/:id/:ep" element={<WatchPage />} />
+            <Route path="/library" element={<LibraryPage />} />
+            <Route path="/downloads" element={<DownloadsPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </Layout>
+    </ErrorBoundary>
+  );
+};
+
 export default function App() {
   const [showSplash, setShowSplash] = useState(() => {
     try {
@@ -36,25 +76,7 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           {showSplash && <SplashLoader onComplete={() => setShowSplash(false)} />}
-          <ErrorBoundary>
-            <Layout>
-              <Suspense fallback={<PageLoader />}>
-                <Routes>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/explore" element={<ExplorePage />} />
-                  <Route path="/movies" element={<Navigate to="/explore?type=movie" replace />} />
-                  <Route path="/anime/:id" element={<AnimeDetailsPage />} />
-                  <Route path="/watch/:id/:ep" element={<WatchPage />} />
-                  <Route path="/library" element={<LibraryPage />} />
-                  <Route path="/downloads" element={<DownloadsPage />} />
-                  <Route path="/notifications" element={<NotificationsPage />} />
-                  <Route path="/profile" element={<ProfilePage />} />
-                  <Route path="/admin" element={<AdminDashboardPage />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </Suspense>
-            </Layout>
-          </ErrorBoundary>
+          <AppGate />
         </AuthProvider>
       </BrowserRouter>
     </MotionConfig>

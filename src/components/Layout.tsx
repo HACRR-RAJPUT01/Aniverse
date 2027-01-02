@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Link, NavLink, useLocation, useNavigate} from 'react-router-dom';
+import {motion} from 'framer-motion';
 import {
   Bell,
   Compass,
@@ -12,6 +13,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import {AnimeTransitionLoader} from './AnimeTransitionLoader';
 import {BrandLogo} from './BrandLogo';
 import {SafeImage} from './SafeImage';
 import {useAuth} from '../context/AuthContext';
@@ -53,102 +55,123 @@ export const Layout: React.FC<{children: React.ReactNode}> = ({children}) => {
 
   const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
 
+  const isDesktopLinkActive = (to: string) => {
+    if (to === '/explore?type=movie') {
+      return location.pathname === '/explore' && location.search.includes('type=movie');
+    }
+    if (to === '/explore') {
+      return location.pathname === '/explore' && !location.search.includes('type=movie');
+    }
+    return location.pathname === to;
+  };
+
   return (
     <div className="min-h-screen bg-[#0B0C10] text-white flex flex-col">
-      {/* Floating Glass Top Navbar — Strict 3-zone header contract */}
-      <header className="sticky top-0 z-40 px-3 sm:px-5 lg:px-8 pt-2.5 md:pt-3 pointer-events-none">
+      {/* Inner Anime Page Transition Loader (alternating AniVerse letter dance) */}
+      <AnimeTransitionLoader />
+
+      {/* Floating Smoked-Glass Top Navbar */}
+      <header className="sticky top-0 z-40 px-3 sm:px-5 lg:px-8 pt-2.5 md:pt-3.5 pointer-events-none">
         <div
-          className={`pointer-events-auto mx-auto flex h-[54px] md:h-[60px] max-w-[1320px] items-center justify-between gap-4 md:gap-8 rounded-2xl px-4 sm:px-5 lg:px-6 backdrop-blur-xl transition-all duration-200 ${
+          className={`pointer-events-auto relative mx-auto flex h-[56px] md:h-[64px] max-w-[1260px] items-center justify-between gap-3 md:gap-6 rounded-[20px] md:rounded-[22px] px-3.5 sm:px-4 lg:px-5 backdrop-blur-2xl transition-all duration-300 ${
             scrolled
-              ? 'bg-[#13151B]/92 border border-white/[0.12] shadow-[0_16px_42px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)]'
-              : 'bg-[#13151B]/78 border border-white/[0.08] shadow-[0_10px_32px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.06)]'
+              ? 'bg-[#0E1016]/94 border border-white/[0.14] shadow-[0_20px_50px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(255,95,31,0.12)]'
+              : 'bg-[#101218]/80 border border-white/[0.09] shadow-[0_12px_36px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08)]'
           }`}
         >
-          {/* Zone 1: Single-line Brand wordmark */}
+          {/* Subtle top specular ember sheen */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#FF5F1F]/45 to-transparent"
+          />
+
+          {/* Zone 1: Brand Wordmark */}
           <Link
             to="/"
             aria-label="AniVerse Home"
-            className="whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF5F1F] rounded-lg"
+            className="group whitespace-nowrap shrink-0 rounded-xl px-1.5 py-1 hover:bg-white/[0.04] transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF5F1F]"
           >
             <BrandLogo />
           </Link>
 
-          {/* Zone 2: Desktop concise single-line nav links */}
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-6 text-sm font-medium">
+          {/* Zone 2: Desktop Recessed Segmented Nav Pill Track */}
+          <nav
+            aria-label="Primary"
+            className="hidden md:flex items-center gap-0.5 rounded-2xl bg-[#0A0B0F]/70 border border-white/[0.07] p-1 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)]"
+          >
             {DESKTOP_LINKS.map((link) => {
-              const active =
-                link.to === '/explore?type=movie'
-                  ? location.pathname === '/explore' && location.search.includes('type=movie')
-                  : link.to === '/explore'
-                    ? location.pathname === '/explore' && !location.search.includes('type=movie')
-                    : location.pathname === link.to;
+              const active = isDesktopLinkActive(link.to);
               return (
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`relative whitespace-nowrap shrink-0 py-1.5 transition-colors ${
+                  className={`relative whitespace-nowrap shrink-0 rounded-xl px-4 py-1.5 text-[13.5px] font-medium transition-colors duration-200 ${
                     active ? 'text-white' : 'text-[#9CA3B4] hover:text-white'
                   }`}
                 >
-                  {link.label}
                   {active && (
-                    <span
+                    <motion.span
+                      layoutId="desktop-nav-active-pill"
+                      transition={{type: 'spring', stiffness: 420, damping: 34}}
                       aria-hidden="true"
-                      className="absolute inset-x-0 -bottom-[2px] h-[2px] rounded-full bg-[#FF5F1F]"
+                      className="absolute inset-0 -z-0 rounded-xl bg-gradient-to-b from-[#FF6E33] to-[#E54E14] shadow-[0_6px_18px_rgba(255,95,31,0.42),inset_0_1px_0_rgba(255,255,255,0.3)]"
                     />
                   )}
+                  <span className="relative z-10">{link.label}</span>
                 </Link>
               );
             })}
             {isAdmin && (
               <Link
                 to="/admin"
-                className={`relative whitespace-nowrap shrink-0 py-1.5 transition-colors ${
+                className={`relative whitespace-nowrap shrink-0 rounded-xl px-4 py-1.5 text-[13.5px] font-medium transition-colors duration-200 ${
                   location.pathname === '/admin' ? 'text-white' : 'text-[#9CA3B4] hover:text-white'
                 }`}
               >
-                Admin
                 {location.pathname === '/admin' && (
-                  <span
+                  <motion.span
+                    layoutId="desktop-nav-active-pill"
+                    transition={{type: 'spring', stiffness: 420, damping: 34}}
                     aria-hidden="true"
-                    className="absolute inset-x-0 -bottom-[2px] h-[2px] rounded-full bg-[#FF5F1F]"
+                    className="absolute inset-0 -z-0 rounded-xl bg-gradient-to-b from-[#FF6E33] to-[#E54E14] shadow-[0_6px_18px_rgba(255,95,31,0.42),inset_0_1px_0_rgba(255,255,255,0.3)]"
                   />
                 )}
+                <span className="relative z-10">Admin</span>
               </Link>
             )}
           </nav>
 
-          {/* Zone 3: Compact action utilities */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          {/* Zone 3: Refined Action Utilities */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => navigate('/explore')}
               aria-label="Search anime"
-              className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-xl text-[#9CA3B4] hover:bg-white/[0.06] hover:text-white transition-colors"
+              className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-xl border border-white/[0.06] bg-white/[0.03] text-[#B4BAC9] hover:border-white/[0.14] hover:bg-white/[0.09] hover:text-white transition-all"
             >
-              <Search className="h-[18px] w-[18px]" />
+              <Search className="h-[17px] w-[17px]" />
             </button>
             <button
               type="button"
               onClick={() => navigate('/notifications')}
               aria-label="Notifications"
-              className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-xl text-[#9CA3B4] hover:bg-white/[0.06] hover:text-white transition-colors"
+              className="relative flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-xl border border-white/[0.06] bg-white/[0.03] text-[#B4BAC9] hover:border-white/[0.14] hover:bg-white/[0.09] hover:text-white transition-all"
             >
-              <Bell className="h-[18px] w-[18px]" />
+              <Bell className="h-[17px] w-[17px]" />
             </button>
             {isAdmin && (
               <Link
                 to="/admin"
                 aria-label="Admin dashboard"
-                className="md:hidden flex h-9 w-9 items-center justify-center rounded-xl text-[#9CA3B4] hover:bg-white/[0.06] hover:text-white transition-colors"
+                className="md:hidden flex h-9 w-9 items-center justify-center rounded-xl border border-[#FF5F1F]/25 bg-[#FF5F1F]/10 text-[#FF7E42] hover:bg-[#FF5F1F]/20 transition-all"
               >
-                <Shield className="h-[18px] w-[18px]" />
+                <Shield className="h-[17px] w-[17px]" />
               </Link>
             )}
             {!profile ? (
               <Link
                 to="/profile"
-                className="ml-1 inline-flex h-9 items-center justify-center rounded-xl bg-[#FF5F1F] px-3.5 text-xs font-semibold text-white hover:bg-[#FF7E42] shadow-[0_6px_18px_rgba(255,95,31,0.28)] transition-colors whitespace-nowrap shrink-0"
+                className="ml-0.5 inline-flex h-9 md:h-10 items-center justify-center rounded-xl bg-gradient-to-b from-[#FF6E33] to-[#E54E14] px-4 text-xs font-semibold text-white hover:brightness-110 shadow-[0_6px_18px_rgba(255,95,31,0.34),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all whitespace-nowrap shrink-0"
               >
                 Sign In
               </Link>
@@ -156,7 +179,7 @@ export const Layout: React.FC<{children: React.ReactNode}> = ({children}) => {
               <Link
                 to="/profile"
                 aria-label={`Profile for ${profile.username}`}
-                className="ml-1 flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/15 hover:border-[#FF5F1F] transition-colors shrink-0"
+                className="ml-0.5 flex h-9 w-9 md:h-10 md:w-10 items-center justify-center overflow-hidden rounded-full ring-2 ring-[#FF5F1F]/55 hover:ring-[#FF5F1F] shadow-[0_4px_14px_rgba(0,0,0,0.5)] transition-all shrink-0"
               >
                 <SafeImage
                   src={profile.avatarUrl}
@@ -171,7 +194,7 @@ export const Layout: React.FC<{children: React.ReactNode}> = ({children}) => {
       </header>
 
       {/* Main Content */}
-      <main className={`flex-1 ${isWatchPage ? 'pb-24 md:pb-8' : 'pb-24 md:pb-12'}`}>
+      <main className={`flex-1 ${isWatchPage ? 'pb-28 md:pb-8' : 'pb-28 md:pb-12'}`}>
         {children}
       </main>
 
@@ -213,33 +236,48 @@ export const Layout: React.FC<{children: React.ReactNode}> = ({children}) => {
         </footer>
       )}
 
-      {/* Mobile Floating Bottom Navigation Dock */}
+      {/* Mobile Floating Smoked-Glass Bottom Navigation Dock */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 z-40 h-[60px] rounded-2xl bg-[#13151B]/90 backdrop-blur-xl border border-white/[0.1] shadow-[0_14px_38px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.06)]"
+        className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 z-40 h-[66px] rounded-[24px] bg-[#0E1016]/90 backdrop-blur-2xl border border-white/[0.12] shadow-[0_18px_46px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.1)]"
       >
-        <div className="grid h-full grid-cols-5 items-center px-1">
+        {/* Subtle top rim highlight */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#FF5F1F]/40 to-transparent"
+        />
+        <div className="grid h-full grid-cols-5 items-center px-1.5">
           {MOBILE_TABS.map(({to, label, icon: Icon}) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
-              className={({isActive}) =>
-                `relative flex flex-col items-center justify-center min-h-[44px] gap-1 text-[11px] font-medium transition-colors rounded-xl ${
-                  isActive ? 'text-[#FF5F1F]' : 'text-[#9CA3B4] hover:text-white'
-                }`
-              }
+              className="relative flex flex-col items-center justify-center min-h-[48px] gap-1 text-[10.5px] font-medium rounded-2xl transition-colors"
             >
               {({isActive}) => (
                 <>
                   {isActive && (
-                    <span
+                    <motion.span
+                      layoutId="mobile-nav-active-pill"
+                      transition={{type: 'spring', stiffness: 430, damping: 34}}
                       aria-hidden="true"
-                      className="absolute top-0.5 h-[2px] w-6 rounded-full bg-[#FF5F1F]"
+                      className="absolute inset-x-1 inset-y-1 rounded-[18px] bg-gradient-to-b from-[#FF5F1F]/22 to-[#FF5F1F]/8 ring-1 ring-[#FF5F1F]/35 shadow-[0_4px_16px_rgba(255,95,31,0.22)]"
                     />
                   )}
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                  <span className="leading-none">{label}</span>
+                  <Icon
+                    className={`relative z-10 h-[20px] w-[20px] transition-all duration-200 ${
+                      isActive ? 'text-[#FF6E33] -translate-y-[1px]' : 'text-[#8F96A8]'
+                    }`}
+                    strokeWidth={isActive ? 2.3 : 1.9}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={`relative z-10 leading-none transition-colors duration-200 ${
+                      isActive ? 'text-white font-semibold' : 'text-[#8F96A8]'
+                    }`}
+                  >
+                    {label}
+                  </span>
                 </>
               )}
             </NavLink>

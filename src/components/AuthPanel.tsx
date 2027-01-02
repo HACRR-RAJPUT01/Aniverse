@@ -111,12 +111,17 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
       )}
 
       {authError && (
-        <p
+        <div
           role="alert"
-          className="mb-4 rounded-lg bg-red-500/10 border border-red-500/30 px-3.5 py-2.5 text-xs text-red-300 leading-relaxed"
+          className="mb-4 rounded-lg bg-red-500/10 border border-red-500/30 px-3.5 py-2.5 text-xs text-red-300 leading-relaxed space-y-1.5"
         >
-          {authError}
-        </p>
+          <p>{authError}</p>
+          {authError.toLowerCase().includes('not enabled') && (
+            <p className="text-[#FFD3B8]">
+              Tip: You can tap <strong>Continue with Google</strong> above to sign in immediately.
+            </p>
+          )}
+        </div>
       )}
 
       {resetSent && (

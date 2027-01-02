@@ -69,6 +69,62 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Inner anime page transition: one letter at a time lifts up while others stay down */
+@keyframes aniverse-letter-solo {
+  0% {
+    transform: translateY(6px) scale(1);
+    opacity: 0.7;
+  }
+  6.25% {
+    transform: translateY(-18px) scale(1.12);
+    opacity: 1;
+  }
+  12.5% {
+    transform: translateY(6px) scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(6px) scale(1);
+    opacity: 0.7;
+  }
+}
+
+@keyframes aniverse-beam-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes aniverse-mark-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 26px rgba(255, 95, 31, 0.24);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 44px rgba(255, 95, 31, 0.45);
+  }
+}
+
+.aniverse-letter-solo {
+  display: inline-block;
+  transform: translateY(6px);
+  opacity: 0.7;
+  will-change: transform, opacity;
+  animation: aniverse-letter-solo 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.aniverse-beam-track {
+  animation: aniverse-beam-sweep 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.aniverse-mark-glow {
+  animation: aniverse-mark-pulse 1.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
